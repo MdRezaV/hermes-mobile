@@ -33,6 +33,7 @@ internal fun supportedLanguages(): List<Pair<String, String>> =
         LocaleContextWrapper.SYSTEM_LANGUAGE to stringResource(R.string.language_system),
         "en" to stringResource(R.string.language_english),
         "ar" to stringResource(R.string.language_arabic),
+        "fa" to stringResource(R.string.language_persian),
         "zh" to stringResource(R.string.language_chinese),
         "ja" to stringResource(R.string.language_japanese),
         "ko" to stringResource(R.string.language_korean),

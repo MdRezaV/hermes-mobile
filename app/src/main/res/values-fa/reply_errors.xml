@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_reply_failed_title">هرمس نتوانست این پاسخ را به پایان برساند</string>
+    <string name="chat_reply_failed_description">هنگام پاسخ‌دهی هرمس مشکلی پیش آمد. برای آگاهی از علت، جزئیات یا گزارش‌ها را باز کنید.</string>
+    <string name="chat_reply_failed_details">جزئیات</string>
+    <string name="chat_reply_failed_details_collapsed">بسته</string>
+    <string name="chat_reply_failed_details_expanded">باز</string>
+    <string name="chat_reply_failed_copy">کپی جزئیات خطا</string>
+    <string name="chat_reply_failed_logs">باز کردن گزارش‌ها</string>
+    <string name="chat_reply_failed_share">اشتراک‌گذاری عیب‌یابی</string>
+    <string name="chat_reply_failed_share_note">پیش از اشتراک‌گذاری جزئیات را بررسی کنید. اطلاعات عیب‌یابی شامل این خطا و نسخه برنامه است، نه گفتگو یا پیوست‌های شما.</string>
+    <string name="chat_reply_failed_dismiss">بستن خطا</string>
+
+    <string name="chat_reply_failed_copied">جزئیات خطا کپی شد</string>
+    <string name="chat_reply_failed_share_unavailable">هیچ برنامه‌ای برای اشتراک‌گذاری عیب‌یابی در دسترس نیست</string>
+</resources>
