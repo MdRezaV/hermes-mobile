@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import com.m57.hermescontrol.R
 import com.m57.hermescontrol.ui.common.ExpressiveIconButton as IconButton
@@ -56,7 +57,7 @@ fun CompactSearchInput(
                     shape = RoundedCornerShape(20.dp),
                 ).padding(horizontal = 12.dp),
         singleLine = true,
-        textStyle = MaterialTheme.typography.bodyMedium.copy(color = textColor),
+        textStyle = MaterialTheme.typography.bodyMedium.copy(color = textColor, textDirection = TextDirection.Content),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         decorationBox = { innerTextField ->
             Row(

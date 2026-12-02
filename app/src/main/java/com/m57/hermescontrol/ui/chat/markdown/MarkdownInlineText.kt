@@ -11,12 +11,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.sp
 import com.hrm.latex.renderer.measure.LatexMeasurerState
 import com.hrm.latex.renderer.model.LatexConfig
 import com.hrm.latex.renderer.model.LatexTheme
 import com.m57.hermescontrol.theme.SearchHighlightColors
+import com.m57.hermescontrol.theme.VazirFontFamily
 import com.m57.hermescontrol.util.BidiUtils
 
 @Composable
@@ -32,12 +35,36 @@ fun MarkdownInlineText(
     modifier: Modifier = Modifier,
     isRtlOverride: Boolean? = null,
 ) {
-    val isRtl = isRtlOverride ?: remember(text) { BidiUtils.isRtlText(text) }
-    val direction = if (isRtl) LayoutDirection.Rtl else LocalLayoutDirection.current
+    val ambientDirection = LocalLayoutDirection.current
+    val direction =
+        when (isRtlOverride) {
+            true -> {
+                LayoutDirection.Rtl
+            }
+
+            false -> {
+                LayoutDirection.Ltr
+            }
+
+            null -> {
+                remember(text, ambientDirection) {
+                    BidiUtils.resolveLayoutDirection(text, fallback = ambientDirection)
+                }
+            }
+        }
+    val isRtl = direction == LayoutDirection.Rtl
     val resolvedStyle =
-        style.copy(
-            textDirection = if (isRtl) TextDirection.Rtl else TextDirection.Ltr,
-        )
+        if (isRtl && style.fontFamily != FontFamily.Monospace) {
+            style.copy(
+                fontFamily = VazirFontFamily,
+                letterSpacing = 0.sp,
+                textDirection = TextDirection.Rtl,
+            )
+        } else {
+            style.copy(
+                textDirection = if (isRtl) TextDirection.Rtl else TextDirection.Ltr,
+            )
+        }
     val processedText =
         remember(text, isRtl) {
             if (isRtl) BidiUtils.anchorTrailingRtl(text) else text

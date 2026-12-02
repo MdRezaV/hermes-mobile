@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_attach_failed">پیوست کردن انجام نشد: %1$s</string>
+</resources>

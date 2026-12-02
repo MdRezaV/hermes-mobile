@@ -2,9 +2,19 @@ package com.m57.hermescontrol.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import com.m57.hermescontrol.R
+
+val VazirFontFamily =
+    FontFamily(
+        Font(R.font.vazirmatn_regular, FontWeight.Normal),
+        Font(R.font.vazirmatn_medium, FontWeight.Medium),
+        Font(R.font.vazirmatn_semibold, FontWeight.SemiBold),
+        Font(R.font.vazirmatn_bold, FontWeight.Bold),
+    )
 
 /**
  * Full Material 3 type hierarchy — every style explicitly tuned so the
@@ -141,3 +151,27 @@ val Typography =
                 letterSpacing = 0.5.sp,
             ),
     )
+
+private fun TextStyle.asVazir(): TextStyle = copy(fontFamily = VazirFontFamily, letterSpacing = 0.sp)
+
+val PersianTypography =
+    Typography(
+        displayLarge = Typography.displayLarge.asVazir(),
+        displayMedium = Typography.displayMedium.asVazir(),
+        displaySmall = Typography.displaySmall.asVazir(),
+        headlineLarge = Typography.headlineLarge.asVazir(),
+        headlineMedium = Typography.headlineMedium.asVazir(),
+        headlineSmall = Typography.headlineSmall.asVazir(),
+        titleLarge = Typography.titleLarge.asVazir(),
+        titleMedium = Typography.titleMedium.asVazir(),
+        titleSmall = Typography.titleSmall.asVazir(),
+        bodyLarge = Typography.bodyLarge.asVazir(),
+        bodyMedium = Typography.bodyMedium.asVazir(),
+        bodySmall = Typography.bodySmall.asVazir(),
+        labelLarge = Typography.labelLarge.asVazir(),
+        labelMedium = Typography.labelMedium.asVazir(),
+        labelSmall = Typography.labelSmall.asVazir(),
+    )
+
+fun typographyForLocale(language: String): Typography =
+    if (language.equals("fa", ignoreCase = true)) PersianTypography else Typography

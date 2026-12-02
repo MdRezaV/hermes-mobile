@@ -49,6 +49,14 @@ class LocaleContextWrapperTest {
     }
 
     @Test
+    fun persianLanguageCode() {
+        val locale = LocaleContextWrapper.localeForCode("fa")
+        assertEquals("fa", locale.language)
+        assertEquals("", locale.country)
+        assertEquals("fa", locale.toLanguageTag())
+    }
+
+    @Test
     fun russianLanguageCode() {
         val locale = LocaleContextWrapper.localeForCode("ru")
         assertEquals("ru", locale.language)

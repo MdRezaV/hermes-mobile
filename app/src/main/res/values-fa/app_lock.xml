@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_lock_title">قفل برنامه</string>
+    <string name="app_lock_prompt">برای ادامه هویت خود را تأیید کنید</string>
+    <string name="app_lock_locked">هرمس قفل است. صفحه فعلی و کارهای ارسال‌نشده شما حفظ شده‌اند.</string>
+    <string name="app_lock_unlock">باز کردن قفل</string>
+    <string name="app_lock_unavailable">به پین، الگو یا رمز عبور دستگاه نیاز است. برای باز کردن قفل هرمس، امنیت دستگاه را بازیابی کنید.</string>
+    <string name="app_lock_security_settings">باز کردن تنظیمات امنیت اندروید</string>
+    <string name="app_lock_auth_cancelled">احراز هویت لغو شد یا ناموفق بود. دوباره تلاش کنید.</string>
+    <string name="app_lock_storage_error">ذخیره تنظیمات قفل برنامه انجام نشد. قفل غیرفعال نشده است. دوباره تلاش کنید.</string>
+    <string name="app_lock_description">هنگام اجرای اولیه و پس از پایان مهلت پس‌زمینه قفل می‌شود. خاموش شدن صفحه همیشه قفل می‌کند. اسکرین‌شات‌ها و پیش‌نمایش برنامه‌های اخیر پنهان می‌شوند.</string>
+    <string name="app_lock_notifications">پیش‌نمایش اعلان‌ها یک تنظیم حریم خصوصی جداگانه است. پاسخ درون‌خطی هنگام فعال بودن قفل برنامه غیرفعال است؛ برای پاسخ هرمس را باز و قفل آن را باز کنید.</string>
+    <string name="app_lock_timeout">قفل پس از رفتن به پس‌زمینه: %1$s</string>
+    <string name="app_lock_immediately">بلافاصله</string>
+    <string name="app_lock_30_seconds">۳۰ ثانیه</string>
+    <string name="app_lock_1_minute">۱ دقیقه</string>
+    <string name="app_lock_5_minutes">۵ دقیقه</string>
+</resources>

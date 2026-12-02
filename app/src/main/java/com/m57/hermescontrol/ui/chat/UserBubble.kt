@@ -53,11 +53,13 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.m57.hermescontrol.R
 import com.m57.hermescontrol.data.model.Attachment
 import com.m57.hermescontrol.theme.DarkOnSurface
 import com.m57.hermescontrol.theme.LightOnSurface
 import com.m57.hermescontrol.theme.LocalHermesStatusColors
+import com.m57.hermescontrol.theme.VazirFontFamily
 import com.m57.hermescontrol.ui.chat.components.rememberCopyFeedback
 import com.m57.hermescontrol.ui.chat.tool.ToolJson
 import com.m57.hermescontrol.util.BidiUtils
@@ -174,8 +176,12 @@ fun UserBubble(
                     color = Color.Transparent,
                     tonalElevation = 0.dp,
                 ) {
-                    val isRtl = remember(displayContent) { BidiUtils.isRtlText(displayContent) }
-                    val bubbleDirection = if (isRtl) LayoutDirection.Rtl else LocalLayoutDirection.current
+                    val ambientDirection = LocalLayoutDirection.current
+                    val bubbleDirection =
+                        remember(displayContent, ambientDirection) {
+                            BidiUtils.resolveLayoutDirection(displayContent, fallback = ambientDirection)
+                        }
+                    val isRtl = bubbleDirection == LayoutDirection.Rtl
                     CompositionLocalProvider(LocalLayoutDirection provides bubbleDirection) {
                         Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
                             SelectionContainer {
@@ -183,14 +189,17 @@ fun UserBubble(
                                     text = highlightedText,
                                     color = userBubbleTextColor,
                                     style =
-                                        MaterialTheme.typography.bodyMedium.copy(
-                                            textDirection =
-                                                if (isRtl) {
-                                                    TextDirection.Rtl
-                                                } else {
-                                                    TextDirection.Ltr
-                                                },
-                                        ),
+                                        if (isRtl) {
+                                            MaterialTheme.typography.bodyMedium.copy(
+                                                fontFamily = VazirFontFamily,
+                                                letterSpacing = 0.sp,
+                                                textDirection = TextDirection.Rtl,
+                                            )
+                                        } else {
+                                            MaterialTheme.typography.bodyMedium.copy(
+                                                textDirection = TextDirection.Ltr,
+                                            )
+                                        },
                                 )
                             }
                             // Render inline attachments

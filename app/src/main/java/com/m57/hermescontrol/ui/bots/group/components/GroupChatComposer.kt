@@ -47,8 +47,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.m57.hermescontrol.R
 import com.m57.hermescontrol.data.model.ProfileInfo
+import com.m57.hermescontrol.theme.VazirFontFamily
 import com.m57.hermescontrol.ui.chat.ChatInputPolicy
 import com.m57.hermescontrol.ui.common.BotAvatar
 import com.m57.hermescontrol.util.BidiUtils
@@ -185,11 +187,21 @@ fun GroupChatComposer(
                     .onFocusChanged { onFocusChanged(it.isFocused) }
                     .testTag("group_chat_input"),
             textStyle =
-                MaterialTheme.typography.bodyMedium.copy(
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = if (isInputRtl) TextAlign.Right else TextAlign.Left,
-                    textDirection = if (isInputRtl) TextDirection.Rtl else TextDirection.Ltr,
-                ),
+                if (isInputRtl) {
+                    MaterialTheme.typography.bodyMedium.copy(
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontFamily = VazirFontFamily,
+                        letterSpacing = 0.sp,
+                        textAlign = TextAlign.Right,
+                        textDirection = TextDirection.Rtl,
+                    )
+                } else {
+                    MaterialTheme.typography.bodyMedium.copy(
+                        color = MaterialTheme.colorScheme.onSurface,
+                        textAlign = TextAlign.Left,
+                        textDirection = TextDirection.Ltr,
+                    )
+                },
             singleLine = false,
             maxLines = 4,
             cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),

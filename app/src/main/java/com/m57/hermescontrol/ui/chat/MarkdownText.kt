@@ -36,6 +36,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
@@ -58,10 +59,12 @@ import com.hrm.latex.renderer.measure.LatexMeasurerState
 import com.hrm.latex.renderer.measure.rememberLatexMeasurer
 import com.hrm.latex.renderer.model.LatexConfig
 import com.hrm.latex.renderer.model.LatexTheme
+import com.m57.hermescontrol.R
 import com.m57.hermescontrol.data.local.AuthManager
 import com.m57.hermescontrol.data.remote.GatewayFileClient
 import com.m57.hermescontrol.theme.LocalHermesStatusColors
 import com.m57.hermescontrol.theme.SearchHighlightColors
+import com.m57.hermescontrol.theme.VazirFontFamily
 import com.m57.hermescontrol.theme.searchHighlightColors
 import com.m57.hermescontrol.ui.chat.markdown.BulletRun
 import com.m57.hermescontrol.ui.chat.markdown.FnNote
@@ -122,16 +125,18 @@ fun MarkdownText(
                 }
 
                 is MdBlock.Math -> {
-                    LatexAutoWrap(
-                        latex = block.latex,
-                        config =
-                            LatexConfig(
-                                fontSize = 18.sp,
-                                theme = LatexTheme.light(color = textColor, backgroundColor = Color.Transparent),
-                                accessibilityEnabled = true,
-                            ),
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
-                    )
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                        LatexAutoWrap(
+                            latex = block.latex,
+                            config =
+                                LatexConfig(
+                                    fontSize = 18.sp,
+                                    theme = LatexTheme.light(color = textColor, backgroundColor = Color.Transparent),
+                                    accessibilityEnabled = true,
+                                ),
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                        )
+                    }
                 }
 
                 is MdBlock.Hr -> {
@@ -151,8 +156,12 @@ fun MarkdownText(
                             5 -> MaterialTheme.typography.labelLarge
                             else -> MaterialTheme.typography.labelMedium
                         }
-                    val isRtl = remember(block.text) { BidiUtils.isRtlText(block.text) }
-                    val blockDirection = if (isRtl) LayoutDirection.Rtl else LocalLayoutDirection.current
+                    val ambientDirection = LocalLayoutDirection.current
+                    val blockDirection =
+                        remember(block.text, ambientDirection) {
+                            BidiUtils.resolveLayoutDirection(block.text, fallback = ambientDirection)
+                        }
+                    val isRtl = blockDirection == LayoutDirection.Rtl
                     CompositionLocalProvider(LocalLayoutDirection provides blockDirection) {
                         MarkdownInlineText(
                             text = block.text,
@@ -168,7 +177,7 @@ fun MarkdownText(
                             isCurrentMatch = isCurrentMatch,
                             linkColor = linkColor,
                             highlights = highlights,
-                            modifier = Modifier.padding(vertical = 2.dp),
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
                         )
                     }
                 }
@@ -206,18 +215,24 @@ fun MarkdownText(
                                 },
                             )
                         }
-                    Text(
-                        text = runText,
-                        color = textColor,
-                        style = bodyStyle,
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 1.dp),
-                    )
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                        Text(
+                            text = runText,
+                            color = textColor,
+                            style = bodyStyle,
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 1.dp),
+                        )
+                    }
                 }
 
                 is MdBlock.Bullet -> {
                     val indent = (block.level * 16).dp
-                    val isRtl = remember(block.text) { BidiUtils.isRtlText(block.text) }
-                    val blockDirection = if (isRtl) LayoutDirection.Rtl else LocalLayoutDirection.current
+                    val ambientDirection = LocalLayoutDirection.current
+                    val blockDirection =
+                        remember(block.text, ambientDirection) {
+                            BidiUtils.resolveLayoutDirection(block.text, fallback = ambientDirection)
+                        }
+                    val isRtl = blockDirection == LayoutDirection.Rtl
                     CompositionLocalProvider(LocalLayoutDirection provides blockDirection) {
                         Row(
                             modifier =
@@ -270,8 +285,12 @@ fun MarkdownText(
 
                 is MdBlock.Task -> {
                     val indent = (block.level * 16).dp
-                    val isRtl = remember(block.text) { BidiUtils.isRtlText(block.text) }
-                    val blockDirection = if (isRtl) LayoutDirection.Rtl else LocalLayoutDirection.current
+                    val ambientDirection = LocalLayoutDirection.current
+                    val blockDirection =
+                        remember(block.text, ambientDirection) {
+                            BidiUtils.resolveLayoutDirection(block.text, fallback = ambientDirection)
+                        }
+                    val isRtl = blockDirection == LayoutDirection.Rtl
                     CompositionLocalProvider(LocalLayoutDirection provides blockDirection) {
                         Row(
                             modifier =
@@ -330,8 +349,12 @@ fun MarkdownText(
 
                 is MdBlock.Ordered -> {
                     val indent = (block.level * 16).dp
-                    val isRtl = remember(block.text) { BidiUtils.isRtlText(block.text) }
-                    val blockDirection = if (isRtl) LayoutDirection.Rtl else LocalLayoutDirection.current
+                    val ambientDirection = LocalLayoutDirection.current
+                    val blockDirection =
+                        remember(block.text, ambientDirection) {
+                            BidiUtils.resolveLayoutDirection(block.text, fallback = ambientDirection)
+                        }
+                    val isRtl = blockDirection == LayoutDirection.Rtl
                     CompositionLocalProvider(LocalLayoutDirection provides blockDirection) {
                         Row(
                             modifier =
@@ -377,8 +400,12 @@ fun MarkdownText(
                 }
 
                 is MdBlock.Quote -> {
-                    val isRtl = remember(block.text) { BidiUtils.isRtlText(block.text) }
-                    val blockDirection = if (isRtl) LayoutDirection.Rtl else LocalLayoutDirection.current
+                    val ambientDirection = LocalLayoutDirection.current
+                    val blockDirection =
+                        remember(block.text, ambientDirection) {
+                            BidiUtils.resolveLayoutDirection(block.text, fallback = ambientDirection)
+                        }
+                    val isRtl = blockDirection == LayoutDirection.Rtl
                     CompositionLocalProvider(LocalLayoutDirection provides blockDirection) {
                         Row(
                             modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(vertical = 2.dp),
@@ -478,37 +505,69 @@ fun MarkdownText(
                 }
 
                 is MdBlock.DefList -> {
-                    val isRtl =
-                        remember(block.items) {
-                            block.items.any { item ->
-                                BidiUtils.isRtlText(item.term) ||
-                                    item.definitions.any { BidiUtils.isRtlText(it) }
+                    val ambientDirection = LocalLayoutDirection.current
+                    val blockDirection =
+                        remember(block.items, ambientDirection) {
+                            val allTexts = block.items.flatMap { listOf(it.term) + it.definitions }
+                            val hasRtl = allTexts.any { BidiUtils.isRtlText(it) }
+                            val hasLtr =
+                                allTexts.any {
+                                    BidiUtils.detectTextDirection(it) == BidiUtils.BidiDirection.LTR
+                                }
+                            when {
+                                hasRtl -> LayoutDirection.Rtl
+                                hasLtr -> LayoutDirection.Ltr
+                                else -> ambientDirection
                             }
                         }
-                    val blockDirection = if (isRtl) LayoutDirection.Rtl else LocalLayoutDirection.current
                     CompositionLocalProvider(LocalLayoutDirection provides blockDirection) {
                         Column(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
                             block.items.forEach { item ->
-                                val itemRtl = BidiUtils.isRtlText(item.term)
+                                val itemDirection =
+                                    BidiUtils.resolveLayoutDirection(item.term, fallback = blockDirection)
+                                val itemRtl = itemDirection == LayoutDirection.Rtl
                                 Text(
                                     text = if (itemRtl) BidiUtils.anchorTrailingRtl(item.term) else item.term,
                                     color = textColor,
                                     style =
-                                        MaterialTheme.typography.bodyMedium.copy(
-                                            fontWeight = FontWeight.Bold,
-                                            textDirection = bidiTextDirection(itemRtl),
-                                        ),
+                                        MaterialTheme.typography.bodyMedium
+                                            .copy(
+                                                fontWeight = FontWeight.Bold,
+                                                textDirection = bidiTextDirection(itemRtl),
+                                            ).let { base ->
+                                                if (itemRtl) {
+                                                    base.copy(
+                                                        fontFamily = VazirFontFamily,
+                                                        letterSpacing = 0.sp,
+                                                    )
+                                                } else {
+                                                    base
+                                                }
+                                            },
+                                    modifier = Modifier.fillMaxWidth(),
                                 )
                                 item.definitions.forEach { def ->
-                                    val defRtl = BidiUtils.isRtlText(def)
+                                    val defDirection =
+                                        BidiUtils.resolveLayoutDirection(def, fallback = blockDirection)
+                                    val defRtl = defDirection == LayoutDirection.Rtl
                                     Text(
                                         text = if (defRtl) BidiUtils.anchorTrailingRtl(def) else def,
                                         color = textColor,
                                         style =
-                                            MaterialTheme.typography.bodyMedium.copy(
-                                                textDirection = bidiTextDirection(defRtl),
-                                            ),
-                                        modifier = Modifier.padding(start = 16.dp, bottom = 2.dp),
+                                            MaterialTheme.typography.bodyMedium
+                                                .copy(
+                                                    textDirection = bidiTextDirection(defRtl),
+                                                ).let { base ->
+                                                    if (defRtl) {
+                                                        base.copy(
+                                                            fontFamily = VazirFontFamily,
+                                                            letterSpacing = 0.sp,
+                                                        )
+                                                    } else {
+                                                        base
+                                                    }
+                                                },
+                                        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, bottom = 2.dp),
                                     )
                                 }
                                 Spacer(modifier = Modifier.height(2.dp))
@@ -536,14 +595,18 @@ fun MarkdownText(
                     )
                     Column(modifier = Modifier.fillMaxWidth()) {
                         Text(
-                            text = "Footnotes",
+                            text = stringResource(R.string.markdown_footnotes),
                             color = textColor,
                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                             modifier = Modifier.padding(bottom = 2.dp),
                         )
+                        val ambientDirection = LocalLayoutDirection.current
                         block.notes.forEach { note ->
-                            val isRtl = remember(note.text) { BidiUtils.isRtlText(note.text) }
-                            val noteDirection = if (isRtl) LayoutDirection.Rtl else LocalLayoutDirection.current
+                            val noteDirection =
+                                remember(note.text, ambientDirection) {
+                                    BidiUtils.resolveLayoutDirection(note.text, fallback = ambientDirection)
+                                }
+                            val isRtl = noteDirection == LayoutDirection.Rtl
                             CompositionLocalProvider(LocalLayoutDirection provides noteDirection) {
                                 Row(modifier = Modifier.fillMaxWidth().padding(vertical = 1.dp)) {
                                     Text(
@@ -573,8 +636,12 @@ fun MarkdownText(
                 }
 
                 is MdBlock.Paragraph -> {
-                    val isRtl = remember(block.text) { BidiUtils.isRtlText(block.text) }
-                    val blockDirection = if (isRtl) LayoutDirection.Rtl else LocalLayoutDirection.current
+                    val ambientDirection = LocalLayoutDirection.current
+                    val blockDirection =
+                        remember(block.text, ambientDirection) {
+                            BidiUtils.resolveLayoutDirection(block.text, fallback = ambientDirection)
+                        }
+                    val isRtl = blockDirection == LayoutDirection.Rtl
                     CompositionLocalProvider(LocalLayoutDirection provides blockDirection) {
                         MarkdownInlineText(
                             text = block.text,

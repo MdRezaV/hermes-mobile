@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tls_mtls_title">پیکربندی TLS و mTLS</string>
+    <string name="tls_mtls_help">TLS مشخص می‌کند کدام مرجع صدور گواهی (CA) می‌تواند سرور را احراز هویت کند. mTLS هویت کلاینت شما را انتخاب می‌کند. هر دو را می‌توان برای یک نام میزبان و درگاه HTTPS پیکربندی کرد.</string>
+    <string name="tls_mtls_type">نوع پیکربندی</string>
+    <string name="tls_mtls_delete_help">پیکربندی %2$s برای %1$s حذف شود؟ این کار گواهی اندروید را حذف نمی‌کند.</string>
+    <string name="tls_restriction_help">سرور باید به مرجع صدور گواهی (CA) انتخاب‌شده متصل شود که توسط تنظیم اعتماد سراسری فعال مجاز باشد. انتخاب CA کاربر، گزینه اعتماد به CAهای نصب‌شده توسط کاربر را فعال نمی‌کند. بدون پیکربندی TLS، اعتماد سراسری اعمال می‌شود. تغییرات پیکربندی بلافاصله اعمال می‌شوند.</string>
+    <string name="tls_ca_certificate">محدودیت CA سرور</string>
+    <string name="tls_ca_picker">انتخاب CA اندروید</string>
+    <string name="tls_ca_system">سیستم</string>
+    <string name="tls_ca_user">کاربر</string>
+    <string name="tls_ca_details">جزئیات گواهی CA</string>
+    <string name="tls_ca_source">منبع: %1$s</string>
+    <string name="tls_ca_subject">موضوع: %1$s</string>
+    <string name="tls_ca_issuer">صادرکننده: %1$s</string>
+    <string name="tls_ca_validity">معتبر از %1$s تا %2$s</string>
+    <string name="tls_ca_fingerprint">SHA-256: %1$s</string>
+    <string name="tls_ca_empty">هیچ گواهی CA در این منبع وجود ندارد.</string>
+    <string name="tls_ca_load_error">خواندن مخزن CA اندروید انجام نشد. انتخابگر را دوباره باز کنید و تلاش کنید.</string>
+    <string name="tls_ca_loading">در حال خواندن مخزن CA اندروید…</string>
+    <string name="tls_type_tls">TLS: محدودیت CA سرور</string>
+    <string name="tls_type_mtls">mTLS: هویت کلاینت</string>
+</resources>

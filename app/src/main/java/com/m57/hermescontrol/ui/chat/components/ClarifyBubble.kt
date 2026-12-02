@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import com.m57.hermescontrol.R
 import com.m57.hermescontrol.ui.chat.ClarifyUi
@@ -94,7 +95,7 @@ fun ClarifyBubble(
                 if (isBatch) {
                     Text(
                         text = "${index + 1}. ${q.question}",
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Content),
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.fillMaxWidth(),
@@ -102,7 +103,7 @@ fun ClarifyBubble(
                 } else {
                     Text(
                         text = q.question,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Content),
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -169,7 +170,15 @@ fun ClarifyBubble(
                                             }
                                         }
                                     },
-                                    label = { Text(choice) },
+                                    label = {
+                                        Text(
+                                            text = choice,
+                                            style =
+                                                MaterialTheme.typography.labelLarge.copy(
+                                                    textDirection = TextDirection.Content,
+                                                ),
+                                        )
+                                    },
                                     leadingIcon =
                                         if (isSelected) {
                                             {
@@ -194,6 +203,7 @@ fun ClarifyBubble(
                         onValueChange = { newText ->
                             customTextByQid = customTextByQid + (q.qid to newText)
                         },
+                        textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
                         label = {
                             Text(
                                 if (q.choices.isEmpty()) {

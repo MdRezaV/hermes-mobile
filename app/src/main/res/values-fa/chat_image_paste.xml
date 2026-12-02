@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_image_paste_loading">در حال افزودن تصاویر جای‌گذاری‌شده…</string>
+    <string name="chat_image_paste_failed">جای‌گذاری تصویر انجام نشد. دسترسی را بررسی کنید و دوباره تلاش کنید.</string>
+    <string name="chat_image_paste_too_large">اندازه تصویر از محدودیت ۱۰ مگابایتی پیوست بیشتر است.</string>
+    <string name="chat_image_paste_batch_limit">حداکثر ۸ تصویر با مجموع کمتر از ۲۰ مگابایت جای‌گذاری کنید.</string>
+    <string name="chat_image_paste_busy">تا پایان بارگذاری تصاویر صبر کنید و سپس دوباره جای‌گذاری کنید.</string>
+</resources>

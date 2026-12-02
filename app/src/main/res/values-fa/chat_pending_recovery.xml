@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_pending_delivery_unverified">تحویل تأیید نشد: این به معنای ادامه کار در سرور نیست. برای جلوگیری از پیام‌های تکراری، پیش از تلاش مجدد تحویل را بررسی کنید.</string>
+    <string name="chat_pending_unknown_released">تأییدنشده · به‌صورت محلی تأیید شد</string>
+    <string name="chat_pending_continue_queue">تأیید بدون ارسال مجدد</string>
+    <string name="chat_pending_continue_title">این ارسال تأییدنشده را تأیید می‌کنید؟</string>
+    <string name="chat_pending_continue_warning">این کار اجازه حذف اختیاری این مورد در انتظار محلی را می‌دهد. تحویل را تأیید نمی‌کند، این پیام را دوباره ارسال نمی‌کند و گفتگو یا پیوست‌های آن را حذف نمی‌کند. پیام‌های جدید بدون تأیید این مورد هم می‌توانند ارسال شوند.</string>
+    <string name="chat_pending_continue_confirm">تأیید مورد</string>
+    <string name="chat_pending_remove">حذف از صف انتظار</string>
+    <string name="chat_pending_remove_title">این پیام در انتظار حذف شود؟</string>
+    <string name="chat_pending_remove_warning">این کار فقط مورد در انتظار محلی را حذف می‌کند. تحویل را تأیید نمی‌کند و گفتگو یا پیوست‌های آن را حذف نمی‌کند. این پیام دوباره ارسال نخواهد شد و دیگر نمی‌توانید از این بخش برای ارسال مجدد آن تلاش کنید.</string>
+    <string name="chat_pending_remove_confirm">حذف</string>
+    <string name="chat_pending_remove_failed">حذف مورد در انتظار انجام نشد و نگه داشته شد؛ دوباره تلاش کنید.</string>
+    <string name="chat_pending_acknowledge_failed">تأیید مورد در انتظار انجام نشد و نگه داشته شد؛ دوباره تلاش کنید.</string>
+</resources>

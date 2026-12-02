@@ -1,19 +1,26 @@
 package com.m57.hermescontrol.ui.chat.components
 
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.m57.hermescontrol.theme.CodeTerminalText
@@ -55,20 +62,29 @@ fun CodeBlockCard(
         onCopy = onCopy,
         copyContentDescription = "Copy code",
     ) {
-        Text(
-            text =
-                remember(highlighted, searchQuery, isCurrentMatch, highlights) {
-                    highlighted.withSearchHighlights(searchQuery, isCurrentMatch, highlights)
-                },
-            fontFamily = FontFamily.Monospace,
-            fontSize = 13.sp,
-            color = CodeTerminalText,
-            softWrap = false,
-            modifier =
-                Modifier
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
-        )
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Box(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text =
+                        remember(highlighted, searchQuery, isCurrentMatch, highlights) {
+                            highlighted.withSearchHighlights(searchQuery, isCurrentMatch, highlights)
+                        },
+                    style =
+                        TextStyle(
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 13.sp,
+                            color = CodeTerminalText,
+                            textDirection = TextDirection.Ltr,
+                        ),
+                    softWrap = false,
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                )
+            }
+        }
     }
 }
 

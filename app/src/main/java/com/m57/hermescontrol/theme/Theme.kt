@@ -11,6 +11,7 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import com.m57.hermescontrol.theme.presets.DefaultTheme
 import kotlinx.serialization.Serializable
@@ -85,6 +86,12 @@ fun HermesControlTheme(
         }
 
     val statusColors = resolveStatusColors(themePreset, darkTheme)
+    val activeLanguage =
+        LocalConfiguration.current.locales
+            .get(0)
+            ?.language
+            .orEmpty()
+    val typography = typographyForLocale(activeLanguage)
 
     CompositionLocalProvider(
         LocalThemePreference provides themePreference,
@@ -97,7 +104,7 @@ fun HermesControlTheme(
         MaterialExpressiveTheme(
             colorScheme = colorScheme,
             motionScheme = MotionScheme.expressive(),
-            typography = Typography,
+            typography = typography,
             shapes = HermesShapes,
             content = content,
         )

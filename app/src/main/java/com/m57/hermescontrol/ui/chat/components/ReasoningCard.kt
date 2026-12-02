@@ -49,14 +49,18 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.m57.hermescontrol.R
 import com.m57.hermescontrol.theme.LocalHermesStatusColors
 import com.m57.hermescontrol.ui.chat.MarkdownText
 import com.m57.hermescontrol.ui.chat.buildHighlightedString
+import com.m57.hermescontrol.util.BidiUtils
 import com.m57.hermescontrol.ui.common.ExpressiveTextButton as TextButton
 
 /**
@@ -181,9 +185,19 @@ fun ReasoningCard(
                                 )
                         if (isStreaming) {
                             val statusColors = LocalHermesStatusColors.current
+                            val ambientDirection = LocalLayoutDirection.current
+                            val streamingDirection =
+                                remember(reasoningText, ambientDirection) {
+                                    BidiUtils.resolveLayoutDirection(reasoningText, fallback = ambientDirection)
+                                }
+                            val isStreamingRtl = streamingDirection == LayoutDirection.Rtl
                             Text(
                                 text = buildHighlightedString(reasoningText, searchQuery, isCurrentMatch, statusColors),
-                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                                style =
+                                    MaterialTheme.typography.bodySmall.copy(
+                                        fontFamily = FontFamily.Monospace,
+                                        textDirection = if (isStreamingRtl) TextDirection.Rtl else TextDirection.Ltr,
+                                    ),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = contentModifier,
                             )
