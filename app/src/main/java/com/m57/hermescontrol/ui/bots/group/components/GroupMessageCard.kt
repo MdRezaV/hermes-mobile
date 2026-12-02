@@ -42,7 +42,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.m57.hermescontrol.R
+import com.m57.hermescontrol.theme.VazirFontFamily
 import com.m57.hermescontrol.ui.bots.group.CAPPED_SYSTEM_TEXT
 import com.m57.hermescontrol.ui.bots.group.GroupChatMessage
 import com.m57.hermescontrol.ui.bots.group.STOPPED_SYSTEM_TEXT
@@ -92,8 +94,12 @@ fun GroupMessageCard(
                     message.text
                 }
             }
-        val isSystemRtl = remember(displayText) { BidiUtils.isRtlText(displayText) }
-        val systemDirection = if (isSystemRtl) LayoutDirection.Rtl else LocalLayoutDirection.current
+        val ambientDirection = LocalLayoutDirection.current
+        val systemDirection =
+            remember(displayText, ambientDirection) {
+                BidiUtils.resolveLayoutDirection(displayText, fallback = ambientDirection)
+            }
+        val isSystemRtl = systemDirection == LayoutDirection.Rtl
         Box(
             modifier = modifier.fillMaxWidth().padding(vertical = 4.dp),
             contentAlignment = Alignment.Center,
@@ -120,14 +126,17 @@ fun GroupMessageCard(
                         Text(
                             text = displayText,
                             style =
-                                MaterialTheme.typography.labelSmall.copy(
-                                    textDirection =
-                                        if (isSystemRtl) {
-                                            TextDirection.Rtl
-                                        } else {
-                                            TextDirection.Ltr
-                                        },
-                                ),
+                                if (isSystemRtl) {
+                                    MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = VazirFontFamily,
+                                        letterSpacing = 0.sp,
+                                        textDirection = TextDirection.Rtl,
+                                    )
+                                } else {
+                                    MaterialTheme.typography.labelSmall.copy(
+                                        textDirection = TextDirection.Ltr,
+                                    )
+                                },
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -135,8 +144,12 @@ fun GroupMessageCard(
             }
         }
     } else if (message.isUser) {
-        val isUserRtl = remember(message.text) { BidiUtils.isRtlText(message.text) }
-        val userBubbleDirection = if (isUserRtl) LayoutDirection.Rtl else LocalLayoutDirection.current
+        val ambientDirection = LocalLayoutDirection.current
+        val userBubbleDirection =
+            remember(message.text, ambientDirection) {
+                BidiUtils.resolveLayoutDirection(message.text, fallback = ambientDirection)
+            }
+        val isUserRtl = userBubbleDirection == LayoutDirection.Rtl
         Row(
             modifier = modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.End,
@@ -152,14 +165,17 @@ fun GroupMessageCard(
                             Text(
                                 text = message.text,
                                 style =
-                                    MaterialTheme.typography.bodyMedium.copy(
-                                        textDirection =
-                                            if (isUserRtl) {
-                                                TextDirection.Rtl
-                                            } else {
-                                                TextDirection.Ltr
-                                            },
-                                    ),
+                                    if (isUserRtl) {
+                                        MaterialTheme.typography.bodyMedium.copy(
+                                            fontFamily = VazirFontFamily,
+                                            letterSpacing = 0.sp,
+                                            textDirection = TextDirection.Rtl,
+                                        )
+                                    } else {
+                                        MaterialTheme.typography.bodyMedium.copy(
+                                            textDirection = TextDirection.Ltr,
+                                        )
+                                    },
                                 color = MaterialTheme.colorScheme.onPrimary,
                             )
                         }

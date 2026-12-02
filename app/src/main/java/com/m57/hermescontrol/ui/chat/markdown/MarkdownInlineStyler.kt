@@ -354,7 +354,7 @@ object MarkdownInlineStyler {
                             }
                         }
                         val ltrSnippet = src.substring(i, end)
-                        append(BidiUtils.wrapLtrIsolate(ltrSnippet))
+                        appendSearchable(BidiUtils.wrapLtrIsolate(ltrSnippet), searchQuery, searchHighlightColor)
                         i = end
                     }
 

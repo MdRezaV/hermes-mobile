@@ -25,8 +25,10 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.hrm.latex.renderer.measure.LatexMeasurerState
 import com.m57.hermescontrol.theme.SearchHighlightColors
+import com.m57.hermescontrol.theme.VazirFontFamily
 import com.m57.hermescontrol.util.BidiUtils
 
 @Composable
@@ -40,30 +42,47 @@ fun MarkdownTable(
     highlights: SearchHighlightColors,
     modifier: Modifier = Modifier,
 ) {
-    val isRtl =
-        remember(block) {
-            block.header.any { BidiUtils.isRtlText(it) } ||
-                block.rows.any { row -> row.any { BidiUtils.isRtlText(it) } }
+    val ambientDirection = LocalLayoutDirection.current
+    val tableDirection =
+        remember(block, ambientDirection) {
+            val allCells = block.header + block.rows.flatten()
+            val hasRtl = allCells.any { BidiUtils.isRtlText(it) }
+            val hasLtr = allCells.any { BidiUtils.detectTextDirection(it) == BidiUtils.BidiDirection.LTR }
+            when {
+                hasRtl -> LayoutDirection.Rtl
+                hasLtr -> LayoutDirection.Ltr
+                else -> ambientDirection
+            }
         }
-    val tableDirection = if (isRtl) LayoutDirection.Rtl else LocalLayoutDirection.current
+    val isTableRtl = tableDirection == LayoutDirection.Rtl
     val headerBg = textColor.copy(alpha = 0.08f)
     val alignments = block.alignments
-    val cellStyle = MaterialTheme.typography.bodySmall
+    val baseCellStyle = MaterialTheme.typography.bodySmall
+    val cellStyle =
+        if (isTableRtl) {
+            baseCellStyle.copy(fontFamily = VazirFontFamily, letterSpacing = 0.sp)
+        } else {
+            baseCellStyle
+        }
+    val headerStyle = cellStyle.copy(fontWeight = FontWeight.Bold)
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val intrinsicWidths =
-        remember(block, cellStyle, density, textMeasurer) {
+        remember(block, cellStyle, headerStyle, density, textMeasurer) {
             val padding = with(density) { MarkdownTableLayout.CELL_PADDING.roundToPx() }
             val minimum = with(density) { MarkdownTableLayout.MIN_CELL_WIDTH.roundToPx() }
             val maximum = with(density) { MarkdownTableLayout.MAX_CELL_WIDTH.roundToPx() }
             val columnCount = maxOf(block.header.size, block.rows.maxOfOrNull { it.size } ?: 0)
             List(columnCount) { column ->
-                val cells =
-                    listOfNotNull(block.header.getOrNull(column)) + block.rows.mapNotNull { it.getOrNull(column) }
-                val contentWidth =
-                    cells.maxOfOrNull { cell ->
+                val headerWidth =
+                    block.header.getOrNull(column)?.let { cell ->
+                        textMeasurer.measure(text = cell.take(128), style = headerStyle, maxLines = 1).size.width
+                    } ?: 0
+                val bodyWidth =
+                    block.rows.mapNotNull { it.getOrNull(column) }.maxOfOrNull { cell ->
                         textMeasurer.measure(text = cell.take(128), style = cellStyle, maxLines = 1).size.width
                     } ?: 0
+                val contentWidth = maxOf(headerWidth, bodyWidth)
                 with(density) { (contentWidth + padding).coerceIn(minimum, maximum).toDp() }
             }
         }
@@ -78,6 +97,13 @@ fun MarkdownTable(
                     )
                 }
             val columnWidths = layoutResult.widths
+            val totalTableWidth = columnWidths.fold(0.dp) { acc, w -> acc + w }
+            val dividerModifier =
+                if (layoutResult.requiresScroll) {
+                    Modifier.width(totalTableWidth)
+                } else {
+                    Modifier.fillMaxWidth()
+                }
             val scrollState = rememberScrollState()
             val scrollModifier =
                 if (layoutResult.requiresScroll) {
@@ -100,23 +126,23 @@ fun MarkdownTable(
                             textColor = textColor,
                             latexMeasurer = latexMeasurer,
                             style =
-                                MaterialTheme.typography.bodySmall.copy(
-                                    fontWeight = FontWeight.Bold,
+                                headerStyle.copy(
                                     textAlign = tableTextAlign(alignments.getOrNull(idx)),
                                 ),
                             searchQuery = searchQuery,
                             isCurrentMatch = isCurrentMatch,
                             linkColor = linkColor,
                             highlights = highlights,
+                            isRtlOverride = isTableRtl,
                             modifier =
                                 Modifier
-                                    .width(columnWidths[idx])
+                                    .width(columnWidths.getOrElse(idx) { MarkdownTableLayout.MIN_CELL_WIDTH })
                                     .testTag("markdown_table_header_$idx")
                                     .padding(6.dp),
                         )
                     }
                 }
-                HorizontalDivider(color = textColor.copy(alpha = 0.25f))
+                HorizontalDivider(modifier = dividerModifier, color = textColor.copy(alpha = 0.25f))
                 // Body rows
                 block.rows.forEachIndexed { rowIndex, row ->
                     Row(verticalAlignment = Alignment.Top) {
@@ -126,22 +152,23 @@ fun MarkdownTable(
                                 textColor = textColor,
                                 latexMeasurer = latexMeasurer,
                                 style =
-                                    MaterialTheme.typography.bodySmall.copy(
+                                    cellStyle.copy(
                                         textAlign = tableTextAlign(alignments.getOrNull(idx)),
                                     ),
                                 searchQuery = searchQuery,
                                 isCurrentMatch = isCurrentMatch,
                                 linkColor = linkColor,
                                 highlights = highlights,
+                                isRtlOverride = isTableRtl,
                                 modifier =
                                     Modifier
-                                        .width(columnWidths[idx])
+                                        .width(columnWidths.getOrElse(idx) { MarkdownTableLayout.MIN_CELL_WIDTH })
                                         .testTag("markdown_table_cell_${rowIndex}_$idx")
                                         .padding(6.dp),
                             )
                         }
                     }
-                    HorizontalDivider(color = textColor.copy(alpha = 0.1f))
+                    HorizontalDivider(modifier = dividerModifier, color = textColor.copy(alpha = 0.1f))
                 }
             }
         }

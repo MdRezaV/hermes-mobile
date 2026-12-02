@@ -78,12 +78,14 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.m57.hermescontrol.R
 import com.m57.hermescontrol.data.model.Attachment
 import com.m57.hermescontrol.data.model.ProfileInfo
 import com.m57.hermescontrol.data.ws.CommandBlocklist
 import com.m57.hermescontrol.data.ws.CommandCatalog
+import com.m57.hermescontrol.theme.VazirFontFamily
 import com.m57.hermescontrol.ui.chat.ChatInputPolicy
 import com.m57.hermescontrol.ui.chat.canOptimizePhoto
 import com.m57.hermescontrol.ui.common.BotAvatar
@@ -430,11 +432,21 @@ fun ChatInputBar(
                                         if (isRecordingVoice) revertAllChanges()
                                     },
                                 textStyle =
-                                    MaterialTheme.typography.bodyLarge.copy(
-                                        color = palette.text,
-                                        textAlign = if (isInputRtl) TextAlign.Right else TextAlign.Left,
-                                        textDirection = if (isInputRtl) TextDirection.Rtl else TextDirection.Ltr,
-                                    ),
+                                    if (isInputRtl) {
+                                        MaterialTheme.typography.bodyLarge.copy(
+                                            color = palette.text,
+                                            fontFamily = VazirFontFamily,
+                                            letterSpacing = 0.sp,
+                                            textAlign = TextAlign.Right,
+                                            textDirection = TextDirection.Rtl,
+                                        )
+                                    } else {
+                                        MaterialTheme.typography.bodyLarge.copy(
+                                            color = palette.text,
+                                            textAlign = TextAlign.Left,
+                                            textDirection = TextDirection.Ltr,
+                                        )
+                                    },
                                 lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 8),
                                 cursorBrush = SolidColor(palette.text),
                                 decorator = { innerTextField ->

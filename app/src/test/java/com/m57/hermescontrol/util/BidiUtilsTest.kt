@@ -86,4 +86,35 @@ class BidiUtilsTest {
         val ltrWithEmoji = "Welcome to Hermes 🚀"
         assertEquals(ltrWithEmoji, BidiUtils.anchorTrailingRtl(ltrWithEmoji))
     }
+
+    @Test
+    fun testIsRtlText_persianCharactersAndZwnj() {
+        assertTrue(BidiUtils.isRtlText("پژواک گنجشک‌های چابک در کتابخانه یزد"))
+        assertTrue(BidiUtils.isRtlText("این پیام به‌صورت خودکار راست‌به‌چپ می‌شود."))
+    }
+
+    @Test
+    fun testIsRtlText_mixedPersianAndEnglish() {
+        val text = "برای راه‌اندازی، دستور `docker compose up` را در ترمینال اجرا کنید."
+        assertTrue(BidiUtils.isRtlText(text))
+    }
+
+    @Test
+    fun testIsRtlText_persianStartingWithEnglishTerm() {
+        val text = "API برای مدیریت کاربران و نشست‌ها استفاده می‌شود"
+        assertTrue(BidiUtils.isRtlText(text))
+    }
+
+    @Test
+    fun testDetectTextDirection_persianDigits() {
+        // Persian digits (Extended Arabic-Indic) are weak/numeric, not strong RTL.
+        assertEquals(BidiUtils.BidiDirection.NEUTRAL, BidiUtils.detectTextDirection("۱۲۳۴۵"))
+        assertTrue(BidiUtils.isRtlText("۱۲۳۴۵ مورد"))
+    }
+
+    @Test
+    fun testAnchorTrailingRtl_persianWithEmoji() {
+        val persianWithEmoji = "خوش آمدید 🚀"
+        assertEquals("خوش آمدید 🚀${BidiUtils.RLM}", BidiUtils.anchorTrailingRtl(persianWithEmoji))
+    }
 }
