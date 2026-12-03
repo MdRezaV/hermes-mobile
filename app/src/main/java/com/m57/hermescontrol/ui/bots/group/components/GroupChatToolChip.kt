@@ -34,13 +34,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.m57.hermescontrol.R
+import com.m57.hermescontrol.theme.VazirFontFamily
 import com.m57.hermescontrol.ui.bots.group.GroupChatToolCall
+import com.m57.hermescontrol.ui.chat.tool.ToolNameLocalizer
 import com.m57.hermescontrol.util.BidiUtils
 import com.m57.hermescontrol.ui.common.ExpressiveCircularProgressIndicator as CircularProgressIndicator
 
@@ -97,19 +101,33 @@ fun GroupChatToolChip(
                             MaterialTheme.colorScheme.primary
                         },
                 )
+                val activeLanguage =
+                    LocalConfiguration.current.locales
+                        .get(0)
+                        ?.language
+                        .orEmpty()
+                val localizedToolName = ToolNameLocalizer.displayName(tool.name, activeLanguage)
                 val label =
                     if (!tool.summary.isNullOrBlank()) {
-                        "${tool.name}: ${tool.summary}"
+                        "$localizedToolName: ${tool.summary}"
                     } else {
-                        tool.name
+                        localizedToolName
                     }
                 val isLabelRtl = remember(label) { BidiUtils.isRtlText(label) }
                 Text(
                     text = label,
                     style =
-                        MaterialTheme.typography.labelSmall.copy(
-                            textDirection = if (isLabelRtl) TextDirection.Rtl else TextDirection.Ltr,
-                        ),
+                        if (isLabelRtl) {
+                            MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = VazirFontFamily,
+                                letterSpacing = 0.sp,
+                                textDirection = TextDirection.Rtl,
+                            )
+                        } else {
+                            MaterialTheme.typography.labelSmall.copy(
+                                textDirection = TextDirection.Ltr,
+                            )
+                        },
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
