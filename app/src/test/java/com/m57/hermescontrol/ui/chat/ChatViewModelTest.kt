@@ -5980,6 +5980,46 @@ class ChatViewModelTest {
         }
 
     @Test
+    fun midTurnSteerCapturesThePositionItWasSentAt() =
+        runTest {
+            val (viewModel, sessionId) = createViewModelWithSession()
+            viewModel.sendMessage("Create a script")
+            advanceUntilIdle()
+            mockEventsFlow.emit(WsEvent.MessageStart(sessionId))
+            advanceUntilIdle()
+
+            viewModel.sendMessage("Use Python instead", BusySendMode.GUIDE)
+            advanceUntilIdle()
+
+            val prompt =
+                viewModel.uiState.value.messages
+                    .first { it.content == "Create a script" }
+            val steer =
+                viewModel.uiState.value.messages
+                    .single { it.content == "Use Python instead" }
+            assertTrue(steer.hasLocalAnchor())
+            assertEquals(prompt.id, steer.localPredecessorId)
+        }
+
+    @Test
+    fun queuedSendKeepsNoTranscriptAnchor() =
+        runTest {
+            val (viewModel, sessionId) = createViewModelWithSession()
+            viewModel.sendMessage("Create a script")
+            advanceUntilIdle()
+            mockEventsFlow.emit(WsEvent.MessageStart(sessionId))
+            advanceUntilIdle()
+
+            viewModel.sendMessage("Later please", BusySendMode.QUEUE)
+            advanceUntilIdle()
+
+            val queued =
+                viewModel.uiState.value.messages
+                    .single { it.content == "Later please" }
+            assertFalse(queued.hasLocalAnchor())
+        }
+
+    @Test
     fun interruptWithUnknownDeliverySubmitsWithoutReplayingEarlierPrompt() =
         runTest {
             val (viewModel, sessionId) = createViewModelWithSession()

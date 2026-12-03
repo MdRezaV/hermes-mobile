@@ -244,6 +244,13 @@ for the current inset implementation.
 
 - **`hidden` vs. `archived`:** `hidden` is a UI filter/pinning state (the session stays active and resumable; pinning unhides it). `archived` is lifecycle closure (`archived=only` query).
 - **Media stripping & hydration:** `HostMediaExtractor.strip` removes `MEDIA:<path>` directives for deduplication while preserving `Attachment.contentOffset` for `splitByMedia`. User messages re-hydrated from history with whole-line `@image:<path>` directives are converted into `Attachment`s via `userImageAttachments` during `mapServerMessages`, and `hideImageRefLines` hides those directive lines from rendered bubble text.
+- **Mid-turn corrections:** a steer/redirect sent into a running turn owns its transcript
+  position. The optimistic bubble captures that position when it is created
+  (`withCorrectionAnchor` → `localAnchorOrder` / `localPredecessorId`), and
+  `inTranscriptOrder` seats an anchored row above the reply it precedes instead of
+  dropping it to the tail once that reply is confirmed. A steer echo is reconciled by
+  its typed `display_kind` (`DisplayKind.STEER`), not by text alone, so the typed row
+  may claim the local bubble even when the receipt demands exact reconciliation.
 
 ### Room Persistence
 

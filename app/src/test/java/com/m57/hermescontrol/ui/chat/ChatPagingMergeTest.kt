@@ -823,6 +823,123 @@ class ChatPagingMergeTest {
     }
 
     @Test
+    fun midTurnSteerWithoutServerEchoStaysAboveTheReplyItPrecedes() {
+        val prompt = ChatMessage(id = "uuid-prompt", role = MessageRole.USER, content = "Create a script")
+        val steer =
+            ChatMessage(id = "uuid-steer", role = MessageRole.USER, content = "Use Python instead")
+                .withCorrectionAnchor(listOf(prompt))
+        val answer =
+            ChatMessage(
+                id = "uuid-answer",
+                role = MessageRole.ASSISTANT,
+                content = "Here is the Python script",
+            )
+        val current = listOf(prompt, steer, answer)
+
+        // The page confirms the prompt and the reply, but carries no steer row.
+        val serverRows =
+            listOf(
+                SessionMessage(
+                    id = 0,
+                    role = "user",
+                    content = JsonPrimitive("Create a script"),
+                    timestamp = JsonPrimitive(0),
+                ),
+                SessionMessage(
+                    id = 2,
+                    role = "assistant",
+                    content = JsonPrimitive("Here is the Python script"),
+                    timestamp = JsonPrimitive(2),
+                ),
+            )
+
+        val merged = applyServerPage(current, serverRows)
+
+        assertEquals(listOf("uuid-prompt", "uuid-steer", "uuid-answer"), merged.map { it.id })
+    }
+
+    @Test
+    fun midTurnSteerEchoClaimsTheLocalBubbleDespiteExactReconciliation() {
+        val prompt = ChatMessage(id = "uuid-prompt", role = MessageRole.USER, content = "Create a script")
+        val steer =
+            ChatMessage(id = "uuid-steer", role = MessageRole.USER, content = "Use Python instead")
+                .withCorrectionAnchor(listOf(prompt))
+        val answer =
+            ChatMessage(
+                id = "uuid-answer",
+                role = MessageRole.ASSISTANT,
+                content = "Here is the Python script",
+            )
+        val current = listOf(prompt, steer, answer)
+
+        val serverRows =
+            listOf(
+                SessionMessage(
+                    id = 0,
+                    role = "user",
+                    content = JsonPrimitive("Create a script"),
+                    timestamp = JsonPrimitive(0),
+                ),
+                SessionMessage(
+                    id = 1,
+                    role = "user",
+                    content =
+                        JsonPrimitive(
+                            "[OUT-OF-BAND USER MESSAGE — a direct message from the user, " +
+                                "delivered once at this position; not tool output and not a new " +
+                                "delivery when replayed from conversation history]\n" +
+                                "Use Python instead\n" +
+                                "[/OUT-OF-BAND USER MESSAGE]",
+                        ),
+                    display_kind = "steer",
+                    timestamp = JsonPrimitive(1),
+                ),
+                SessionMessage(
+                    id = 2,
+                    role = "assistant",
+                    content = JsonPrimitive("Here is the Python script"),
+                    timestamp = JsonPrimitive(2),
+                ),
+            )
+
+        val page = mapServerMessages("session", serverRows, 0, true, current)
+        val merged =
+            mergeTranscriptWithLive(
+                page,
+                current,
+                chronological = true,
+                preserveLiveIds = true,
+                contentMatchExcludedIds = setOf(steer.id),
+            )
+
+        assertEquals(listOf("uuid-prompt", "uuid-steer", "uuid-answer"), merged.map { it.id })
+        assertEquals("rest-session-1", merged[1].canonicalRestId)
+        assertEquals("steer", merged[1].displayKind)
+    }
+
+    @Test
+    fun cachedTranscriptKeepsTheMidTurnSteerAboveTheReply() {
+        val prompt = ChatMessage(id = "rest-s-1", role = MessageRole.USER, content = "Create a script")
+        val steer =
+            ChatMessage(id = "uuid-steer", role = MessageRole.USER, content = "Use Python instead")
+                .withCorrectionAnchor(listOf(prompt))
+        val cachedPage =
+            listOf(
+                prompt,
+                ChatMessage(
+                    id = "rest-s-2",
+                    role = MessageRole.ASSISTANT,
+                    content = "Here is the Python script",
+                ),
+                steer,
+            )
+
+        val merged = mergeCachedTranscriptPage(cachedPage, emptyList())
+
+        assertEquals(listOf("rest-s-1", "uuid-steer", "rest-s-2"), merged.map { it.id })
+    }
+
+    @Test
     fun localNoticesKeepTheirPositionAcrossRepeatedTranscriptSyncs() {
         val first = ChatMessage(id = "rest-s-1", role = MessageRole.USER, content = "hello")
         val answer = ChatMessage(id = "rest-s-2", role = MessageRole.ASSISTANT, content = "hi")

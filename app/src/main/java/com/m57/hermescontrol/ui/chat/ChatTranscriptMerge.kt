@@ -262,6 +262,10 @@ internal fun matchTranscriptMessages(
     matchOrder.forEach { index ->
         val message = incoming[index]
         if (matches[index] != null) return@forEach
+        // A mid-turn steer row is typed by the gateway, so it cannot be a repeated ordinary
+        // prompt: the "uncertain receipt must not claim a row by text" guard does not apply to it.
+        val typedSteer =
+            message.role == MessageRole.USER && message.displayKind == DisplayKind.STEER
         val candidates =
             if (message.role == MessageRole.TOOL) {
                 val callMatches = byCall[message.toolCallId].orEmpty()
@@ -276,7 +280,7 @@ internal fun matchTranscriptMessages(
             candidates.firstOrNull { candidate ->
                 val other = existing[candidate]
                 !used[candidate] &&
-                    other.id !in contentMatchExcludedIds &&
+                    (other.id !in contentMatchExcludedIds || typedSteer) &&
                     message.id !in contentMatchExcludedIds &&
                     (
                         allowAssistantContentMatches || message.role != MessageRole.ASSISTANT ||
@@ -806,6 +810,20 @@ private fun List<ChatMessage>.inTranscriptOrder(
             nextCanonicalOrder[message.id] = followingUserCanonical
         }
     }
+    // The canonical order of the first confirmed row that follows each unresolved row. An
+    // anchored local row (a mid-turn correction) uses it to sit just before the reply it
+    // precedes instead of dropping to the transcript tail.
+    val nextConfirmedOrder = mutableMapOf<String, Long>()
+    var followingConfirmed: Long? = null
+    for (i in previous.indices.reversed()) {
+        val message = previous[i]
+        val order = resolvedOrders[message.id] ?: message.canonicalOrder
+        if (order != null) {
+            followingConfirmed = order
+        } else if (followingConfirmed != null) {
+            nextConfirmedOrder[message.id] = followingConfirmed
+        }
+    }
     previous.forEach { previousMessage ->
         val message = byId[previousMessage.id] ?: previousMessage
         val order = resolvedOrders[message.id] ?: message.canonicalOrder
@@ -864,6 +882,18 @@ private fun List<ChatMessage>.inTranscriptOrder(
             // not a chronological anchor. Restored legacy rows stay before the server
             // window too, without promoting their uncertain delivery to confirmed history.
             localAnchors[message.id] = beforeCanonical
+        } else if (message.hasLocalAnchor()) {
+            // A mid-turn correction (steer/redirect) was sent into the running turn, so it
+            // owns a position of its own. Without this anchor it sorts to the tail, below
+            // the reply it precedes, as soon as that reply is confirmed.
+            val predecessor = message.localPredecessorId?.let { byId[it] }
+            val predecessorOrder = predecessor?.let { resolvedOrders[it.id] ?: it.canonicalOrder }
+            localAnchors[message.id] =
+                when {
+                    predecessorOrder != null -> predecessorOrder
+                    message.localAnchorOrder != null && message.localAnchorOrder >= 0L -> message.localAnchorOrder
+                    else -> nextConfirmedOrder[message.id]?.let { it - 1L } ?: Long.MAX_VALUE
+                }
         } else {
             hasPendingPredecessor = true
             pendingLocalOrder = message.localOrder
@@ -903,6 +933,27 @@ internal fun ChatMessage.withLocalTranscriptAnchor(previous: List<ChatMessage>):
         }
     return copy(localAnchorOrder = preceding?.canonicalOrder ?: -1L, localPredecessorId = pending?.id)
 }
+
+/**
+ * Capture where a mid-turn correction (steer/redirect) was sent, so a later transcript re-sort
+ * keeps it above the reply it precedes.
+ *
+ * The correction is delivered into the running turn: it belongs before the assistant rows that
+ * follow it. A row without a canonical order sorts to the transcript tail, so the moment those
+ * assistant rows are confirmed the correction would drop below the reply it precedes.
+ */
+internal fun ChatMessage.withCorrectionAnchor(previous: List<ChatMessage>): ChatMessage {
+    if (canonicalRestId != null || isSessionStartMarker()) return this
+    val preceding = previous.lastOrNull { it.canonicalOrder != null }
+    val pending =
+        previous.lastOrNull {
+            !it.isPermanentlyLocal() && !it.isHistoricalCache && !it.isRestoredUnconfirmed
+        }
+    return copy(localAnchorOrder = preceding?.canonicalOrder, localPredecessorId = pending?.id)
+}
+
+/** True when the row captured its own placement instead of relying on its canonical row id. */
+internal fun ChatMessage.hasLocalAnchor(): Boolean = localAnchorOrder != null || localPredecessorId != null
 
 internal fun ChatMessage.isSessionStartMarker(): Boolean =
     role == MessageRole.SYSTEM && (content == "Session created" || content == "Session branched")
