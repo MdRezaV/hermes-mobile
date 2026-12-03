@@ -685,4 +685,13 @@ class AuthManagerTest {
         AuthManager.setGroupConsecutiveTools(false)
         assertEquals(false, AuthManager.isGroupConsecutiveTools())
     }
+
+    @Test
+    fun showContextUsage_defaultsToFalseAndUpdatesState() {
+        assertEquals(false, AuthManager.isShowContextUsage())
+        AuthManager.setShowContextUsage(true)
+        assertEquals(true, AuthManager.isShowContextUsage())
+        AuthManager.setShowContextUsage(false)
+        assertEquals(false, AuthManager.isShowContextUsage())
+    }
 }
