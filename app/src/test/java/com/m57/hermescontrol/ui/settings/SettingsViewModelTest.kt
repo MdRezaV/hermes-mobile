@@ -83,6 +83,22 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun showContextUsageLoadsAndPersistsToggle() {
+        var persisted = false
+        every { AuthManager.isShowContextUsage() } answers { persisted }
+        every { AuthManager.setShowContextUsage(any()) } answers { persisted = firstArg() }
+        val viewModel = createViewModel()
+        assertEquals(false, viewModel.uiState.value.showContextUsage)
+
+        viewModel.onShowContextUsageChange(true)
+        assertEquals(true, persisted)
+        assertEquals(true, viewModel.uiState.value.showContextUsage)
+        viewModel.onShowContextUsageChange(false)
+        assertEquals(false, persisted)
+        assertEquals(false, viewModel.uiState.value.showContextUsage)
+    }
+
+    @Test
     fun keepScreenAwakeLoadsTogglesAndRefreshes() {
         var persisted = true
         every { AuthManager.isKeepScreenAwake() } answers { persisted }
@@ -166,6 +182,7 @@ class SettingsViewModelTest {
         every { AuthManager.isTokensPerSecondEnabled() } returns true
         every { AuthManager.isModelProviderShown() } returns false
         every { AuthManager.isGroupConsecutiveTools() } returns false
+        every { AuthManager.isShowContextUsage() } returns false
         every { AuthManager.isKeepScreenAwake() } returns false
         every { AuthManager.setKeepScreenAwake(any()) } returns Unit
         every { AuthManager.isKeepConnectedInBackground() } returns false
@@ -194,6 +211,7 @@ class SettingsViewModelTest {
         every { AuthManager.setTokensPerSecondEnabled(any()) } returns Unit
         every { AuthManager.setModelProviderShown(any()) } returns Unit
         every { AuthManager.setGroupConsecutiveTools(any()) } returns Unit
+        every { AuthManager.setShowContextUsage(any()) } returns Unit
         every { AuthManager.setKeepConnectedInBackground(any()) } returns Unit
         every { AuthManager.setSelectedProfileId(any()) } answers {
             storedSelectedProfileId = firstArg()
