@@ -16,14 +16,96 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.m57.hermescontrol.R
 import com.m57.hermescontrol.theme.HermesStatusColors
 import com.m57.hermescontrol.theme.LocalHermesStatusColors
+import com.m57.hermescontrol.theme.VazirFontFamily
+import com.m57.hermescontrol.ui.chat.tool.ToolNameLocalizer
 import com.m57.hermescontrol.ui.common.ExpressiveCircularProgressIndicator as CircularProgressIndicator
+
+/**
+ * The tool name as it should be shown: the server display name or the raw
+ * tool name, localized for the active language.
+ *
+ * The second element of the pair is true when the label was translated, which
+ * selects the Vazir font instead of the monospace face.
+ */
+@Composable
+internal fun resolveToolLabel(
+    message: ChatMessage,
+    displayName: String?,
+): Pair<String, Boolean> {
+    val activeLanguage =
+        LocalConfiguration.current.locales
+            .get(0)
+            ?.language
+            .orEmpty()
+    val rawLabel = displayName ?: message.toolName ?: stringResource(R.string.chat_tool_fallback)
+    val resolvedLabel = ToolNameLocalizer.displayName(rawLabel, activeLanguage)
+    return resolvedLabel to (resolvedLabel != rawLabel)
+}
+
+/** Text style for a tool label: Vazir for translated labels, monospace otherwise. */
+@Composable
+internal fun toolLabelStyle(isPersianLabel: Boolean): TextStyle =
+    if (isPersianLabel) {
+        MaterialTheme.typography.labelMedium.copy(
+            color = Color.Unspecified,
+            fontFamily = VazirFontFamily,
+            letterSpacing = 0.sp,
+        )
+    } else {
+        MaterialTheme.typography.labelMedium.copy(
+            color = Color.Unspecified,
+            fontFamily = FontFamily.Monospace,
+        )
+    }
+
+/**
+ * Execution state indicator: a spinner while the tool runs, otherwise the
+ * status icon (success / failure / neutral).
+ */
+@Composable
+internal fun ToolStatusIcon(
+    message: ChatMessage,
+    contentColor: Color,
+    statusColors: HermesStatusColors,
+    modifier: Modifier = Modifier,
+) {
+    if (message.isToolRunning) {
+        CircularProgressIndicator(
+            modifier = modifier.size(14.dp),
+            strokeWidth = 2.dp,
+            color = MaterialTheme.colorScheme.secondary,
+        )
+    } else {
+        val icon =
+            when (message.toolStatus) {
+                ToolStatus.COMPLETED -> Icons.Filled.CheckCircle
+                ToolStatus.FAILED -> Icons.Filled.Error
+                else -> Icons.Filled.Build
+            }
+        val tint =
+            when (message.toolStatus) {
+                ToolStatus.COMPLETED -> statusColors.success
+                ToolStatus.FAILED -> statusColors.error
+                else -> contentColor.copy(alpha = 0.6f)
+            }
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            modifier = modifier.size(14.dp),
+            tint = tint,
+        )
+    }
+}
 
 @Composable
 internal fun ToolBubbleHeader(
@@ -39,46 +121,24 @@ internal fun ToolBubbleHeader(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        // Status icon or spinner
-        if (message.isToolRunning) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(14.dp),
-                strokeWidth = 2.dp,
-                color = MaterialTheme.colorScheme.secondary,
-            )
-        } else {
-            val icon =
-                when (message.toolStatus) {
-                    ToolStatus.COMPLETED -> Icons.Filled.CheckCircle
-                    ToolStatus.FAILED -> Icons.Filled.Error
-                    else -> Icons.Filled.Build
-                }
-            val tint =
-                when (message.toolStatus) {
-                    ToolStatus.COMPLETED -> statusColors.success
-                    ToolStatus.FAILED -> statusColors.error
-                    else -> contentColor.copy(alpha = 0.6f)
-                }
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                modifier = Modifier.size(14.dp),
-                tint = tint,
-            )
-        }
+        ToolStatusIcon(
+            message = message,
+            contentColor = contentColor,
+            statusColors = statusColors,
+        )
 
+        val (resolvedLabel, isPersianLabel) = resolveToolLabel(message, displayName)
         Text(
             text =
                 buildHighlightedString(
-                    displayName ?: message.toolName ?: stringResource(R.string.chat_tool_fallback),
+                    resolvedLabel,
                     searchQuery,
                     isCurrentMatch,
                     statusColors,
                 ),
             style =
-                MaterialTheme.typography.labelMedium.copy(
+                toolLabelStyle(isPersianLabel).copy(
                     color = contentColor,
-                    fontFamily = FontFamily.Monospace,
                 ),
         )
     }

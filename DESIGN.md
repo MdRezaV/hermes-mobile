@@ -149,7 +149,7 @@ The app supports 7 built-in presets (`Default/Slate`, `Monochrome`, `Gruvbox`, `
 - **Chat Timeline**:
   - **User Bubbles**: Right-aligned, solid primary fill, high-contrast text (`onPrimary`).
   - **Assistant Content**: Preserve the active renderer's layout. Full-bleed prose renders on the chat background; do not force every assistant message into a filled card. Reuse the existing Markdown renderer.
-  - **Tool Bubbles**: Expandable rows with tool vector icon, execution state indicator, parameter summary, and full payload bottom sheet.
+  - **Tool Bubbles**: One minimal line per tool call — status icon, tool name, one summary line, no card. Tapping the line expands it into a card with the tool vector icon, execution state indicator, parameter summary, and full payload.
 - **Action & Filter Chips**:
   - Must represent real system state (e.g., active model, selected profile, filter criteria).
   - Active chips: `primaryContainer` fill with `onPrimaryContainer` text/icon.

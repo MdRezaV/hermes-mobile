@@ -3,12 +3,13 @@ package com.m57.hermescontrol.ui.chat
 import android.content.ClipData
 import android.text.format.DateFormat
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,7 +18,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -27,14 +27,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Error
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -50,7 +43,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
@@ -58,23 +50,18 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil3.compose.AsyncImage
 import com.m57.hermescontrol.R
 import com.m57.hermescontrol.theme.HermesStatusColors
 import com.m57.hermescontrol.theme.LocalHermesStatusColors
-import com.m57.hermescontrol.ui.chat.components.DiffViewCard
-import com.m57.hermescontrol.ui.chat.components.FileViewCard
 import com.m57.hermescontrol.ui.chat.tool.ToolView
 import com.m57.hermescontrol.ui.chat.tool.ToolViewBuilder
 import com.m57.hermescontrol.ui.chat.tool.ToolViewCache
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import com.m57.hermescontrol.ui.common.ExpressiveCircularProgressIndicator as CircularProgressIndicator
 import com.m57.hermescontrol.ui.common.ExpressiveIconButton as IconButton
 
 /**
@@ -121,14 +108,23 @@ internal fun composeToolSummaryLines(
     return firstLine.takeIf { it.isNotBlank() }?.let { it to secondLine }
 }
 
+/**
+ * One tool call.
+ *
+ * Collapsed it is a single flat line — status icon, tool name and one
+ * summary line, with no card around it — so a transcript full of tool calls
+ * stays readable. Tapping the line expands it into the full card with the
+ * structured payload, raw JSON, and the timestamp.
+ */
 @Composable
 internal fun ToolBubble(
     message: ChatMessage,
     modifier: Modifier = Modifier,
     searchQuery: String = "",
     isCurrentMatch: Boolean = false,
+    initiallyExpanded: Boolean = false,
 ) {
-    var expanded by remember { mutableStateOf(false) }
+    var expanded by remember { mutableStateOf(initiallyExpanded) }
     var showRawJson by remember { mutableStateOf(false) }
     val chipColor = MaterialTheme.colorScheme.surfaceContainerHigh
     val contentColor = MaterialTheme.colorScheme.onSurfaceVariant
@@ -152,6 +148,11 @@ internal fun ToolBubble(
         }
     }
 
+    val containerColor by animateColorAsState(
+        targetValue = if (expanded) chipColor else Color.Transparent,
+        label = "toolBubbleContainer",
+    )
+
     Box(
         modifier =
             modifier
@@ -159,17 +160,26 @@ internal fun ToolBubble(
                 .padding(horizontal = 8.dp, vertical = 1.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
-        Card(
-            onClick = { expanded = !expanded },
-            colors = CardDefaults.cardColors(containerColor = chipColor),
-            shape = RoundedCornerShape(8.dp),
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .animateContentSize()
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(containerColor)
+                    .clickable(role = Role.Button) { expanded = !expanded }
+                    .padding(horizontal = 10.dp, vertical = if (expanded) 6.dp else 4.dp),
         ) {
-            Column(
-                modifier =
-                    Modifier
-                        .animateContentSize()
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
-            ) {
+            if (!expanded) {
+                CollapsedToolLine(
+                    message = message,
+                    view = view,
+                    contentColor = contentColor,
+                    statusColors = statusColors,
+                    searchQuery = searchQuery,
+                    isCurrentMatch = isCurrentMatch,
+                )
+            } else {
                 // ── Header row: icon + tool name ──
                 ToolBubbleHeader(
                     message = message,
@@ -209,8 +219,8 @@ internal fun ToolBubble(
                     SecurityRiskChip(riskData, contentColor)
                 }
 
-                // ── Collapsed summary: icon + title, then subtitle ──
-                if (!expanded && view != null) {
+                // ── Summary: icon + title, then subtitle ──
+                if (view != null) {
                     composeToolSummaryLines(view, message.toolName)?.let { (firstLine, secondLine) ->
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -252,60 +262,57 @@ internal fun ToolBubble(
                     }
                 }
 
-                // ── Expanded content ──
-                if (expanded) {
-                    Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(6.dp))
 
-                    if (showRawJson) {
-                        ToolRawJsonView(rawContent = message.content)
+                if (showRawJson) {
+                    ToolRawJsonView(rawContent = message.content)
 
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = stringResource(R.string.chat_tool_show_parsed),
-                            style =
-                                MaterialTheme.typography.labelSmall.copy(
-                                    color = MaterialTheme.colorScheme.primary,
-                                    textDecoration = TextDecoration.Underline,
-                                ),
-                            modifier =
-                                Modifier
-                                    .testTag("chat_tool_show_parsed")
-                                    .clickable(role = Role.Button) { showRawJson = false },
-                        )
-                    } else if (view != null) {
-                        // Clean structured expanded view
-                        Box {
-                            SelectionContainer {
-                                ExpandedToolContent(view, contentColor, statusColors)
-                            }
-                            CopyButton(
-                                visible = showCopyButton,
-                                textToCopy = message.content,
-                                onCopy = { showCopyButton = false },
-                                modifier =
-                                    Modifier
-                                        .align(Alignment.TopEnd)
-                                        .offset(x = 8.dp, y = (-8).dp),
-                            )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = stringResource(R.string.chat_tool_show_parsed),
+                        style =
+                            MaterialTheme.typography.labelSmall.copy(
+                                color = MaterialTheme.colorScheme.primary,
+                                textDecoration = TextDecoration.Underline,
+                            ),
+                        modifier =
+                            Modifier
+                                .testTag("chat_tool_show_parsed")
+                                .clickable(role = Role.Button) { showRawJson = false },
+                    )
+                } else if (view != null) {
+                    // Clean structured expanded view
+                    Box {
+                        SelectionContainer {
+                            ExpandedToolContent(view, contentColor, statusColors)
                         }
-
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = stringResource(R.string.chat_tool_show_raw),
-                            style =
-                                MaterialTheme.typography.labelSmall.copy(
-                                    color = MaterialTheme.colorScheme.primary,
-                                    textDecoration = TextDecoration.Underline,
-                                ),
+                        CopyButton(
+                            visible = showCopyButton,
+                            textToCopy = message.content,
+                            onCopy = { showCopyButton = false },
                             modifier =
                                 Modifier
-                                    .testTag("chat_tool_show_raw")
-                                    .clickable(role = Role.Button) { showRawJson = true },
+                                    .align(Alignment.TopEnd)
+                                    .offset(x = 8.dp, y = (-8).dp),
                         )
-                    } else {
-                        // Unparseable content — show raw JSON
-                        ToolRawJsonView(rawContent = message.content)
                     }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = stringResource(R.string.chat_tool_show_raw),
+                        style =
+                            MaterialTheme.typography.labelSmall.copy(
+                                color = MaterialTheme.colorScheme.primary,
+                                textDecoration = TextDecoration.Underline,
+                            ),
+                        modifier =
+                            Modifier
+                                .testTag("chat_tool_show_raw")
+                                .clickable(role = Role.Button) { showRawJson = true },
+                    )
+                } else {
+                    // Unparseable content — show raw JSON
+                    ToolRawJsonView(rawContent = message.content)
                 }
 
                 // ── Timestamp ──
@@ -316,6 +323,64 @@ internal fun ToolBubble(
                     modifier = Modifier.align(Alignment.End).padding(top = 4.dp),
                 )
             }
+        }
+    }
+}
+
+/**
+ * The collapsed form of a tool call: one line with the status icon, the tool
+ * name and — when the engine has one — a single summary line.
+ */
+@Composable
+private fun CollapsedToolLine(
+    message: ChatMessage,
+    view: ToolView?,
+    contentColor: Color,
+    statusColors: HermesStatusColors,
+    searchQuery: String,
+    isCurrentMatch: Boolean,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        ToolStatusIcon(
+            message = message,
+            contentColor = contentColor,
+            statusColors = statusColors,
+        )
+
+        val (label, isPersianLabel) = resolveToolLabel(message, view?.serverDisplayName)
+        Text(
+            text = buildHighlightedString(label, searchQuery, isCurrentMatch, statusColors),
+            style =
+                toolLabelStyle(isPersianLabel).copy(
+                    color = contentColor.copy(alpha = 0.85f),
+                ),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+
+        val detail =
+            message.progressPreview?.takeIf { it.isNotBlank() }
+                ?: view?.let { composeToolSummaryLines(it, message.toolName)?.first }
+        if (!detail.isNullOrBlank()) {
+            Text(
+                text = "·",
+                style = MaterialTheme.typography.labelSmall.copy(color = contentColor.copy(alpha = 0.45f)),
+            )
+            Text(
+                text = buildHighlightedString(detail, searchQuery, isCurrentMatch, statusColors),
+                style =
+                    MaterialTheme.typography.bodySmall.copy(
+                        color = contentColor.copy(alpha = 0.7f),
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 11.sp,
+                    ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
         }
     }
 }
