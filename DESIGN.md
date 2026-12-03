@@ -56,11 +56,12 @@ independent animation loops.
   shapes. The primary action changes its outline between voice, send, and stop
   using the theme's fast spatial motion; glyph crossfades use fast effects motion.
   Its gesture-owning container stays composed throughout voice recording.
-- **Density**: composer actions have 48dp targets. At narrow widths or enlarged
-  system text, the model/reasoning pill gets its own line rather than losing its
-  label to fixed action targets. Normal-width chat keeps the single-row toolbar.
-  Chat text, message surfaces, global type sizes, B4 scaffolding, dropdowns, and
-  the no-FAB rule stay unchanged.
+  The composer is a single row: attach at the start, text field in the middle,
+  voice/send/stop at the end.
+- **Density**: composer actions have 48dp targets. The single-row composer keeps
+  the input field flexible, so the row grows with enlarged system text instead
+  of dropping a label to fit fixed action targets. Chat text, message surfaces,
+  global type sizes, B4 scaffolding, dropdowns, and the no-FAB rule stay unchanged.
 - **Buttons**: filled, tonal, outlined, text, and standard icon actions use shared
   native press-shape adapters. Existing explicit shapes, padding, colors, enabled
   states, callbacks, and tooltips remain owned by the caller. Disabled icon actions
