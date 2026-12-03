@@ -32,9 +32,11 @@ import com.m57.hermescontrol.ui.common.ExpressiveTextButton as TextButton
 @Composable
 internal fun AboutSection(
     updateState: AppUpdateState = AppUpdateState.Idle,
+    checkAppUpdates: Boolean = true,
     checkReleaseCandidateUpdates: Boolean = false,
     onCheckUpdate: () -> Unit = {},
     onStartUpdate: () -> Unit = {},
+    onCheckAppUpdatesChange: (Boolean) -> Unit = {},
     onCheckReleaseCandidateUpdatesChange: (Boolean) -> Unit = {},
     onOpenInstallSettings: () -> Unit = {},
 ) {
@@ -58,21 +60,33 @@ internal fun AboutSection(
             value = "v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
         )
         if (!BuildConfig.PLAY_DISTRIBUTION) {
-            UpdateRow(
-                state = updateState,
-                onCheckUpdate = onCheckUpdate,
-                onStartUpdate = onStartUpdate,
-                onOpenInstallSettings = onOpenInstallSettings,
+            val channelEditable =
+                updateState !is AppUpdateState.Downloading &&
+                    updateState !is AppUpdateState.Installing
+            AboutSwitchRow(
+                title = stringResource(R.string.settings_about_check_updates_title),
+                description = stringResource(R.string.settings_about_check_updates_desc),
+                checked = checkAppUpdates,
+                enabled = channelEditable,
+                onCheckedChange = onCheckAppUpdatesChange,
             )
-            ReleaseCandidateRow(
-                checked = checkReleaseCandidateUpdates,
-                // Mid-download / mid-install the channel must not flip under the
-                // in-flight APK.
-                enabled =
-                    updateState !is AppUpdateState.Downloading &&
-                        updateState !is AppUpdateState.Installing,
-                onCheckedChange = onCheckReleaseCandidateUpdatesChange,
-            )
+            if (checkAppUpdates) {
+                UpdateRow(
+                    state = updateState,
+                    onCheckUpdate = onCheckUpdate,
+                    onStartUpdate = onStartUpdate,
+                    onOpenInstallSettings = onOpenInstallSettings,
+                )
+                AboutSwitchRow(
+                    title = stringResource(R.string.settings_about_rc_updates_title),
+                    description = stringResource(R.string.settings_about_rc_updates_desc),
+                    checked = checkReleaseCandidateUpdates,
+                    // Mid-download / mid-install the channel must not flip under the
+                    // in-flight APK.
+                    enabled = channelEditable,
+                    onCheckedChange = onCheckReleaseCandidateUpdatesChange,
+                )
+            }
         }
         InfoRow(
             label = stringResource(R.string.settings_about_build),
@@ -249,11 +263,12 @@ private fun ValueText(text: String) {
 }
 
 /**
- * Opt-in switch for pre-release (release candidate) updates. Stable-only is
- * the default; enabling this makes the update check consider RC tags too.
+ * Toggle row for update settings in the About section.
  */
 @Composable
-private fun ReleaseCandidateRow(
+private fun AboutSwitchRow(
+    title: String,
+    description: String,
     checked: Boolean,
     enabled: Boolean,
     onCheckedChange: (Boolean) -> Unit,
@@ -265,11 +280,11 @@ private fun ReleaseCandidateRow(
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = stringResource(R.string.settings_about_rc_updates_title),
+                text = title,
                 style = MaterialTheme.typography.bodyMedium,
             )
             Text(
-                text = stringResource(R.string.settings_about_rc_updates_desc),
+                text = description,
                 style =
                     MaterialTheme.typography.bodySmall.copy(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,

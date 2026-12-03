@@ -23,7 +23,7 @@ object WhatsNewNotice {
         checker: AppUpdateChecker = AppUpdateChecker(),
         currentVersion: String = BuildConfig.VERSION_NAME,
     ) {
-        if (!UpdateNoticeManager.enabled || release != null) return
+        if (!UpdateNoticeManager.enabled || !AuthManager.isAppUpdateCheckEnabled() || release != null) return
         val lastSeen = AuthManager.getLastSeenVersion()
         if (lastSeen == currentVersion) return
         if (lastSeen == null && isFreshInstall(context)) {

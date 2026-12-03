@@ -51,6 +51,7 @@ class AppUpdateViewModelTest {
     private lateinit var packageManager: PackageManager
     private lateinit var checker: AppUpdateChecker
     private var rcUpdatesEnabled = false
+    private var appUpdateCheckEnabled = true
 
     private val currentVersion = "1.21.0"
 
@@ -85,9 +86,14 @@ class AppUpdateViewModelTest {
         every { AuthManager.getDismissedUpdateTag() } returns null
         every { AuthManager.setDismissedUpdateTag(any()) } returns Unit
         rcUpdatesEnabled = false
+        appUpdateCheckEnabled = true
         every { AuthManager.isCheckingReleaseCandidateUpdates() } answers { rcUpdatesEnabled }
         every { AuthManager.setCheckReleaseCandidateUpdates(any()) } answers {
             rcUpdatesEnabled = firstArg()
+        }
+        every { AuthManager.isAppUpdateCheckEnabled() } answers { appUpdateCheckEnabled }
+        every { AuthManager.setAppUpdateCheckEnabled(any()) } answers {
+            appUpdateCheckEnabled = firstArg()
         }
 
         app = mockk(relaxed = true)
@@ -609,5 +615,33 @@ class AppUpdateViewModelTest {
 
             coVerify(exactly = 0) { checker.downloadApk(any(), any(), any()) }
             verify(exactly = 0) { app.startActivity(any()) }
+        }
+
+    @Test
+    fun setCheckAppUpdates_disablesAndReenablesChecks() =
+        runTest {
+            val vm = createViewModel()
+            advanceUntilIdle()
+            assertTrue(vm.checkAppUpdates.value)
+            assertTrue(vm.state.value is AppUpdateState.UpdateAvailable)
+
+            vm.setCheckAppUpdates(false)
+            advanceUntilIdle()
+
+            assertFalse(vm.checkAppUpdates.value)
+            assertFalse(appUpdateCheckEnabled)
+            assertEquals(AppUpdateState.Idle, vm.state.value)
+            assertEquals(AppUpdateState.Idle, AppUpdateCache.state.value)
+
+            vm.checkForUpdate()
+            advanceUntilIdle()
+            coVerify(exactly = 1) { checker.fetchLatestRelease(false) }
+
+            vm.setCheckAppUpdates(true)
+            advanceUntilIdle()
+
+            assertTrue(vm.checkAppUpdates.value)
+            assertTrue(appUpdateCheckEnabled)
+            coVerify(exactly = 2) { checker.fetchLatestRelease(false) }
         }
 }

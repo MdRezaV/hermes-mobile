@@ -50,6 +50,12 @@ class AppUpdateViewModel(
     /** Whether the RC update channel is enabled (issue: RC update toggle). */
     val checkReleaseCandidateUpdates: StateFlow<Boolean> = _checkReleaseCandidateUpdates.asStateFlow()
 
+    private val _checkAppUpdates =
+        MutableStateFlow(AuthManager.isAppUpdateCheckEnabled())
+
+    /** Whether automatic and manual Hermes Mobile update checks are enabled. */
+    val checkAppUpdates: StateFlow<Boolean> = _checkAppUpdates.asStateFlow()
+
     private var downloadJob: kotlinx.coroutines.Job? = null
     private var lastAvailable: AppUpdateState.UpdateAvailable? = null
     private var downloadGeneration = 0
@@ -75,7 +81,10 @@ class AppUpdateViewModel(
                 }
             }
         }
-        if (cached is AppUpdateState.UpdateAvailable && !blocked) {
+        if (!_checkAppUpdates.value) {
+            AppUpdateCache.reset()
+            _state.value = AppUpdateState.Idle
+        } else if (cached is AppUpdateState.UpdateAvailable && !blocked) {
             lastAvailable = cached
             _state.value = cached
         } else if (cached is AppUpdateState.UpToDate && !blocked) {
@@ -88,8 +97,23 @@ class AppUpdateViewModel(
 
     /** Manual check from the About row or dialog. */
     fun checkForUpdate() {
-        if (_state.value is AppUpdateState.Checking) return
+        if (!_checkAppUpdates.value || _state.value is AppUpdateState.Checking) return
         runCheck()
+    }
+
+    /** Enable or disable Hermes Mobile update checks. */
+    fun setCheckAppUpdates(enabled: Boolean) {
+        if (_checkAppUpdates.value == enabled) return
+        UpdateNoticeManager.updateCheckEnabledChanged(enabled)
+        _checkAppUpdates.value = enabled
+        if (!enabled) {
+            cancelDownload()
+            lastAvailable = null
+            AppUpdateCache.reset()
+            _state.value = AppUpdateState.Idle
+        } else {
+            runCheck()
+        }
     }
 
     /**
@@ -107,7 +131,9 @@ class AppUpdateViewModel(
             lastAvailable = null
             AppUpdateCache.reset()
         }
-        runCheck()
+        if (_checkAppUpdates.value) {
+            runCheck()
+        }
     }
 
     private fun runCheck() {

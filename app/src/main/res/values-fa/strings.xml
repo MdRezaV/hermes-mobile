@@ -451,6 +451,8 @@
     <string name="settings_about_update_allow_sources">اجازه نصب از این منبع</string>
     <string name="settings_about_update_open_settings">باز کردن تنظیمات</string>
     <string name="settings_about_update_retry">تلاش مجدد</string>
+    <string name="settings_about_check_updates_title">بررسی به‌روزرسانی‌ها</string>
+    <string name="settings_about_check_updates_desc">بررسی خودکار نسخه‌های جدید هرمس موبایل.</string>
     <string name="settings_about_rc_updates_title">بررسی به‌روزرسانی‌های پیش‌انتشار (RC)</string>
     <string name="settings_about_rc_updates_desc">نصب نسخه‌های پیش‌انتشار RC. ممکن است پایداری کمتری داشته باشند.</string>
     <string name="settings_support_title">حمایت از هرمس موبایل</string>

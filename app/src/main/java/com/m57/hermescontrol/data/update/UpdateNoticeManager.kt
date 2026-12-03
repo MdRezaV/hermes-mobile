@@ -52,7 +52,7 @@ object UpdateNoticeManager {
         now: Long = System.currentTimeMillis(),
         force: Boolean = false,
     ) {
-        if (!enabled && !force) return
+        if ((!enabled && !force) || (!AuthManager.isAppUpdateCheckEnabled() && !force)) return
         synchronized(checkLock) {
             if (activeCheck?.isActive == true) return
             if (!force && lastSuccessfulCheckAt?.let { now - it < CHECK_INTERVAL_MS } == true) return
@@ -176,6 +176,22 @@ object UpdateNoticeManager {
         }
     }
 
+    /** Persist the master update-check toggle and clear cached offers when disabled. */
+    fun updateCheckEnabledChanged(enabled: Boolean) {
+        synchronized(checkLock) {
+            AuthManager.setAppUpdateCheckEnabled(enabled)
+            if (!enabled) {
+                channelGeneration++
+                activeCheck?.cancel()
+                activeCheck = null
+                lastSuccessfulCheckAt = null
+                lastFailedCheckAt = null
+                AppUpdateCache.reset()
+                AppUpdateCache.hideDialog()
+            }
+        }
+    }
+
     /** Test hook: reset process-local admission state between tests. */
     internal fun resetForTests() {
         synchronized(checkLock) {
@@ -196,7 +212,7 @@ object UpdateNoticeManager {
      * release-candidate tag while the user is on the stable channel.
      */
     fun noticeTag(currentVersion: String = BuildConfig.VERSION_NAME): String? {
-        if (!enabled) return null
+        if (!enabled || !AuthManager.isAppUpdateCheckEnabled()) return null
         val dismissed = AuthManager.getDismissedUpdateTag()
         val candidateTag = (AppUpdateCache.state.value as? AppUpdateState.UpdateAvailable)?.latestTag ?: return null
 
