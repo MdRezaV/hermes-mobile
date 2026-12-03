@@ -251,7 +251,6 @@
     <string name="chat_busy_interrupt">現在の処理を中断して送信</string>
     <string name="chat_busy_interrupt_warning">強制的に中断すると、サブエージェントの処理も停止する場合があります。「送信待ち」や「区切りのよいところで指示」なら、現在の作業を続けられます。</string>
     <string name="chat_pending_sends">未送信のメッセージ</string>
-    <string name="chat_send_accepted">サーバーが受信済み</string>
     <plurals name="chat_pending_count">
         <item quantity="one">%d件の送信待ちメッセージ</item>
         <item quantity="other">%d件の送信待ちメッセージ</item>

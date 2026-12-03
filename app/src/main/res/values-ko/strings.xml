@@ -1332,7 +1332,6 @@
     <string name="chat_history_window_more_both">이 범위 앞뒤로 더 많은 메시지가 있습니다.</string>
     <string name="chat_resume_error_title">이 세션에 연결할 수 없습니다</string>
     <string name="chat_input_placeholder_queue">대기열에 추가됨 — 에이전트가 유휴 상태일 때 전송됩니다…</string>
-    <string name="chat_send_accepted">서버에서 수신함</string>
     <string name="chat_pending_discard">삭제</string>
     <string name="chat_pending_discard_warning">기기 대기열에서 이 메시지를 삭제하시겠습니까? 이미 서버에 전달된 작업이나 메시지는 취소 또는 삭제되지 않습니다.</string>
     <string name="content_desc_speak">소리 내어 읽기</string>
