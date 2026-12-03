@@ -323,7 +323,6 @@
     <string name="chat_pending_sends">پیام‌های در انتظار</string>
     <string name="chat_pending_sheet_hint">در انتظار روی این دستگاه. یکی را اکنون بفرستید یا رد کنید.</string>
     <string name="chat_pending_offline_hint">برای ارسال دوباره متصل شوید</string>
-    <string name="chat_send_accepted">توسط سرور پذیرفته شد</string>
     <plurals name="chat_pending_count">
         <item quantity="one">%d پیام در انتظار</item>
         <item quantity="other">%d پیام در انتظار</item>

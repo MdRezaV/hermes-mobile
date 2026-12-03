@@ -10,22 +10,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.AbsoluteRoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Done
-import androidx.compose.material.icons.filled.DoneAll
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -71,7 +63,6 @@ import kotlinx.coroutines.launch
  * renderer (issue #866). Agent prose renders full-bleed; user messages keep
  * this bubble so the conversation stays scannable.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun UserBubble(
     message: ChatMessage,
@@ -86,7 +77,6 @@ fun UserBubble(
     messageStatsEnabled: Boolean = false,
     showUserMessageTokens: Boolean = true,
     modifier: Modifier = Modifier,
-    pendingSendState: PendingSendState? = null,
 ) {
     val screenWidth = LocalConfiguration.current.screenWidthDp.dp
     val maxBubbleWidth = screenWidth * 0.80f
@@ -104,15 +94,6 @@ fun UserBubble(
         var showContextMenu by remember { mutableStateOf(false) }
 
         val statusColors = LocalHermesStatusColors.current
-        val deliveryState =
-            when {
-                pendingSendState == PendingSendState.SENDING -> DeliveryState.SENT
-
-                pendingSendState == PendingSendState.ACCEPTED ||
-                    message.canonicalRestId != null || message.serverRowId != null -> DeliveryState.DELIVERED
-
-                else -> null
-            }
 
         // #1432: also protect cached/legacy rows and unexpectedly large plain-string payloads.
         // Keep the original content for Copy; only the layout input is bounded.
@@ -220,43 +201,21 @@ fun UserBubble(
                                 val showTokenCount =
                                     messageStatsEnabled && showUserMessageTokens &&
                                         message.tokenCount != null && message.tokenCount > 0
-                                if (deliveryState != null || showTokenCount) {
-                                    FlowRow(
+                                if (showTokenCount) {
+                                    Text(
+                                        text =
+                                            stringResource(
+                                                R.string.chat_msg_tokens,
+                                                TokenEstimator.formatTokenCount(message.tokenCount),
+                                            ),
+                                        color = userBubbleTextColor.copy(alpha = 0.7f),
+                                        style = MaterialTheme.typography.labelSmall,
                                         modifier =
                                             Modifier
                                                 .align(Alignment.End)
-                                                .padding(top = 4.dp),
-                                        itemVerticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        DeliveryChecks(
-                                            state = deliveryState,
-                                            tint = userBubbleTextColor,
-                                            messageId = message.id,
-                                        )
-                                        if (showTokenCount) {
-                                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                                if (deliveryState != null) {
-                                                    Spacer(modifier = Modifier.width(4.dp))
-                                                    Text(
-                                                        text = "•",
-                                                        style = MaterialTheme.typography.labelSmall,
-                                                        color = userBubbleTextColor.copy(alpha = 0.4f),
-                                                    )
-                                                    Spacer(modifier = Modifier.width(4.dp))
-                                                }
-                                                Text(
-                                                    text =
-                                                        stringResource(
-                                                            R.string.chat_msg_tokens,
-                                                            TokenEstimator.formatTokenCount(message.tokenCount),
-                                                        ),
-                                                    color = userBubbleTextColor.copy(alpha = 0.7f),
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    modifier = Modifier.testTag("bubble_token_count"),
-                                                )
-                                            }
-                                        }
-                                    }
+                                                .padding(top = 4.dp)
+                                                .testTag("bubble_token_count"),
+                                    )
                                 }
                             }
                         }
@@ -288,25 +247,4 @@ fun UserBubble(
             }
         }
     }
-}
-
-/** WhatsApp-style delivery ticks: one dim check while sending, two once the server has the prompt. */
-private enum class DeliveryState { SENT, DELIVERED }
-
-@Composable
-private fun DeliveryChecks(
-    state: DeliveryState?,
-    tint: Color,
-    messageId: String,
-) {
-    if (state == null) return
-    val delivered = state == DeliveryState.DELIVERED
-    Spacer(modifier = Modifier.width(4.dp))
-    Icon(
-        imageVector = if (delivered) Icons.Filled.DoneAll else Icons.Filled.Done,
-        contentDescription =
-            stringResource(if (delivered) R.string.chat_send_accepted else R.string.chat_pending_sending),
-        modifier = Modifier.size(14.dp).testTag("user_send_status_$messageId"),
-        tint = tint.copy(alpha = if (delivered) 1f else 0.6f),
-    )
 }
