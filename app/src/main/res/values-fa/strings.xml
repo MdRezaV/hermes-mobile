@@ -2188,6 +2188,8 @@
     <string name="chat_tool_group_collapse">بستن</string>
     <string name="settings_item_group_consecutive_tools">گروه‌بندی فراخوانی‌های پیاپی ابزار</string>
     <string name="settings_desc_group_consecutive_tools">جمع کردن اجراهای پیاپی ابزار در یک سربرگ بازشو</string>
+    <string name="settings_item_show_context_usage">نمایش مصرف کانتکست</string>
+    <string name="settings_desc_show_context_usage">نمایش نوار مصرف کانتکست بالای کادر پیام</string>
     <string name="db_unavailable_title">داده‌های محلی در دسترس نیست</string>
     <string name="db_unavailable_message">باز کردن پایگاه داده محلی گفتگو ممکن نشد. داده‌های شما حذف نشده‌اند. دوباره تلاش کنید یا آن را کنار بگذارید تا از نو شروع کنید.</string>
     <string name="db_unavailable_retry">تلاش مجدد</string>

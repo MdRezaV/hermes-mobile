@@ -1092,15 +1092,17 @@ fun ChatScreen(
             // Context-window meter (used / full) — sits above the composer so it
             // stays visible while the session is active, grouped with the model
             // it belongs to without crowding the title or the control row.
-            ContextUsageChip(
-                usedTokens = state.usedContextTokens,
-                fullTokens = state.fullContextTokens,
-                compressionCount = state.compressionCount,
-                onClick = {
-                    showContextSheet = true
-                    viewModel.fetchSessionDetailBreakdown()
-                },
-            )
+            if (state.showContextUsage) {
+                ContextUsageChip(
+                    usedTokens = state.usedContextTokens,
+                    fullTokens = state.fullContextTokens,
+                    compressionCount = state.compressionCount,
+                    onClick = {
+                        showContextSheet = true
+                        viewModel.fetchSessionDetailBreakdown()
+                    },
+                )
+            }
 
             if (!timelineState.isHistorical) {
                 PendingSendRecovery(

@@ -51,6 +51,7 @@ data class SettingsUiState(
     val showTokensPerSecond: Boolean = true,
     val showModelProvider: Boolean = false,
     val groupConsecutiveTools: Boolean = false,
+    val showContextUsage: Boolean = false,
     val keepScreenAwake: Boolean = false,
     val keepConnectedInBackground: Boolean = false,
     val notifySessionCompletions: Boolean = false,
@@ -106,6 +107,7 @@ class SettingsViewModel(
         val showTokensPerSecond = AuthManager.isTokensPerSecondEnabled()
         val showModelProvider = AuthManager.isModelProviderShown()
         val groupConsecutiveTools = AuthManager.isGroupConsecutiveTools()
+        val showContextUsage = AuthManager.isShowContextUsage()
         val keepScreenAwake = AuthManager.isKeepScreenAwake()
         val keepConnectedInBackground = AuthManager.isKeepConnectedInBackground()
         val notifySessionCompletions = AuthManager.isNotifySessionCompletions()
@@ -139,6 +141,7 @@ class SettingsViewModel(
                 showTokensPerSecond = showTokensPerSecond,
                 showModelProvider = showModelProvider,
                 groupConsecutiveTools = groupConsecutiveTools,
+                showContextUsage = showContextUsage,
                 keepScreenAwake = keepScreenAwake,
                 keepConnectedInBackground = keepConnectedInBackground,
                 notifySessionCompletions = notifySessionCompletions,
@@ -432,6 +435,11 @@ class SettingsViewModel(
         AuthManager.setGroupConsecutiveTools(enabled)
     }
 
+    fun onShowContextUsageChange(enabled: Boolean) {
+        _uiState.update { it.copy(showContextUsage = enabled, isSaved = false) }
+        AuthManager.setShowContextUsage(enabled)
+    }
+
     fun onKeepScreenAwakeChange(enabled: Boolean) {
         AuthManager.setKeepScreenAwake(enabled)
         _uiState.update { it.copy(keepScreenAwake = enabled) }
@@ -526,6 +534,7 @@ class SettingsViewModel(
         AuthManager.setTokensPerSecondEnabled(state.showTokensPerSecond)
         AuthManager.setModelProviderShown(state.showModelProvider)
         AuthManager.setGroupConsecutiveTools(state.groupConsecutiveTools)
+        AuthManager.setShowContextUsage(state.showContextUsage)
         AuthManager.setKeepConnectedInBackground(state.keepConnectedInBackground)
         ApiClient.rebuild()
 
