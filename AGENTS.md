@@ -9,6 +9,10 @@ changes, also read `DESIGN.md`; for theme implementation, read
 [`THEMES.md`](app/src/main/java/com/m57/hermescontrol/theme/THEMES.md).
 Flag conflicts between requirements and implementation instead of silently diverging.
 
+## IMPORTANT RULES (DO NOT MODIFY)
+
+- Always commit completed tasks automatically.
+
 ## Project Overview
 
 **Hermes Mobile** is a Jetpack Compose Android app — a mobile control panel for
