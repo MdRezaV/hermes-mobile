@@ -264,6 +264,7 @@ data class ChatUiState(
     val showTokensPerSecond: Boolean = true,
     val showModelProvider: Boolean = false,
     val groupConsecutiveTools: Boolean = false,
+    val showContextUsage: Boolean = false,
     // Commands catalog
     val commandCatalog: CommandCatalog = CommandCatalog(),
     // Per-command usage counts for the slash-autocomplete ranking (issue
@@ -6316,6 +6317,7 @@ class ChatViewModel(
                 showTokensPerSecond = AuthManager.isTokensPerSecondEnabled(),
                 showModelProvider = AuthManager.isModelProviderShown(),
                 groupConsecutiveTools = AuthManager.isGroupConsecutiveTools(),
+                showContextUsage = AuthManager.isShowContextUsage(),
             )
         }
         publishPendingSends()

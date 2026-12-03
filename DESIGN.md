@@ -56,8 +56,9 @@ independent animation loops.
   shapes. The primary action changes its outline between voice, send, and stop
   using the theme's fast spatial motion; glyph crossfades use fast effects motion.
   Its gesture-owning container stays composed throughout voice recording.
-  The composer is a single row: attach at the start, text field in the middle,
-  voice/send/stop at the end.
+  The composer is a single row with a physical order in every locale: attach on
+  the left, text field in the middle, voice/send/stop on the right. The field's
+  text keeps the locale direction.
 - **Density**: composer actions have 48dp targets. The single-row composer keeps
   the input field flexible, so the row grows with enlarged system text instead
   of dropping a label to fit fixed action targets. Chat text, message surfaces,
@@ -148,8 +149,9 @@ The app supports 7 built-in presets (`Default/Slate`, `Monochrome`, `Gruvbox`, `
 ## Components
 - **Top App Bar**: Flat surface; reuse `HermesScaffold` and its supported slots instead of duplicating dimensions or controls.
 - **Chat Timeline**:
-  - **User Bubbles**: Right-aligned, solid primary fill, high-contrast text (`onPrimary`).
+  - **User Bubbles**: Right-aligned, solid primary fill, high-contrast text (`onPrimary`). No delivery ticks under the bubble; the only optional line below it is the token count (behind the message-stats setting).
   - **Assistant Content**: Preserve the active renderer's layout. Full-bleed prose renders on the chat background; do not force every assistant message into a filled card. Reuse the existing Markdown renderer.
+  - **Context Meter**: The used / full context meter above the composer is opt-in (Settings → Chat) and off by default.
   - **Tool Bubbles**: One minimal line per tool call — status icon, tool name, one summary line, no card. Tapping the line expands it into a card with the tool vector icon, execution state indicator, parameter summary, and full payload.
 - **Action & Filter Chips**:
   - Must represent real system state (e.g., active model, selected profile, filter criteria).

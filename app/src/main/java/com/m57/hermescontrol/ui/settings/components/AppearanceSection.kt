@@ -176,6 +176,8 @@ internal fun ChatSection(
     onShowModelProviderChange: (Boolean) -> Unit = {},
     groupConsecutiveTools: Boolean = false,
     onGroupConsecutiveToolsChange: (Boolean) -> Unit = {},
+    showContextUsage: Boolean = false,
+    onShowContextUsageChange: (Boolean) -> Unit = {},
     busySendMode: BusySendMode = BusySendMode.CORRECT,
     onBusySendModeChange: (BusySendMode) -> Unit = {},
 ) {
@@ -471,6 +473,33 @@ internal fun ChatSection(
                 checked = groupConsecutiveTools,
                 onCheckedChange = onGroupConsecutiveToolsChange,
                 modifier = Modifier.testTag("settings_group_consecutive_tools"),
+            )
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
+                Text(
+                    text = stringResource(R.string.settings_item_show_context_usage),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                Text(
+                    text = stringResource(R.string.settings_desc_show_context_usage),
+                    style =
+                        MaterialTheme.typography.bodySmall.copy(
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        ),
+                )
+            }
+            Switch(
+                checked = showContextUsage,
+                onCheckedChange = onShowContextUsageChange,
+                modifier = Modifier.testTag("settings_show_context_usage"),
             )
         }
 

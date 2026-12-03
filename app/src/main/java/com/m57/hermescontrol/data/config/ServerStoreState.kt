@@ -32,6 +32,8 @@ data class ServerStoreState(
     val showTokensPerSecond: Boolean = true,
     val showModelProvider: Boolean = false,
     val groupConsecutiveTools: Boolean = false,
+    // Show the "used / full context" meter above the chat composer.
+    val showContextUsage: Boolean = false,
     val keepScreenAwake: Boolean = false,
     val keepConnectedInBackground: Boolean = false,
     // Notify when a non-cron session finishes while the app is backgrounded.

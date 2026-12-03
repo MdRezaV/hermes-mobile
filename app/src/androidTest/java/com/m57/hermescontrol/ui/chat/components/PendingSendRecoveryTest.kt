@@ -221,7 +221,6 @@ class PendingSendRecoveryTest {
                 androidx.compose.foundation.layout.Column {
                     UserBubble(
                         ChatMessage(accepted.id, MessageRole.USER, accepted.text, attachments = accepted.attachments),
-                        pendingSendState = accepted.state,
                     )
                     PendingSendRecovery(listOf(accepted), true, true, {}, {}, {}, {})
                 }
@@ -235,7 +234,6 @@ class PendingSendRecoveryTest {
                 .boundsInRoot.height > 0
         }
         compose.onNodeWithContentDescription("photo.png").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Accepted by server").assertIsDisplayed()
         compose.onNodeWithTag("pending_send_recovery").assertDoesNotExist()
     }
 

@@ -323,7 +323,6 @@
     <string name="chat_pending_sends">Pending messages</string>
     <string name="chat_pending_sheet_hint">Waiting on this device. Send one now or dismiss it.</string>
     <string name="chat_pending_offline_hint">Reconnect to send</string>
-    <string name="chat_send_accepted">Accepted by server</string>
     <plurals name="chat_pending_count">
         <item quantity="one">%d pending message</item>
         <item quantity="other">%d pending messages</item>
@@ -2190,6 +2189,8 @@
     <string name="chat_tool_group_collapse">Collapse</string>
     <string name="settings_item_group_consecutive_tools">Group consecutive tool calls</string>
     <string name="settings_desc_group_consecutive_tools">Collapse back-to-back tool executions into an expandable header</string>
+    <string name="settings_item_show_context_usage">Show context usage</string>
+    <string name="settings_desc_show_context_usage">Show the used / full context meter above the chat composer</string>
     <string name="db_unavailable_title">Local data unavailable</string>
     <string name="db_unavailable_message">The local chat database could not be opened. Your data has not been deleted. Retry, or move it aside to start fresh.</string>
     <string name="db_unavailable_retry">Retry</string>

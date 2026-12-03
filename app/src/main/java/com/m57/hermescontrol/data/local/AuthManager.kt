@@ -918,6 +918,13 @@ object AuthManager {
         serverStore.update { it.copy(groupConsecutiveTools = enabled) }
     }
 
+    /** Whether the chat shows the "used / full context" meter above the composer. */
+    fun isShowContextUsage(): Boolean = serverStore.getLatestState().showContextUsage
+
+    fun setShowContextUsage(enabled: Boolean) {
+        serverStore.update { it.copy(showContextUsage = enabled) }
+    }
+
     fun isKeepScreenAwake(): Boolean = serverStore.getLatestState().keepScreenAwake
 
     fun setKeepScreenAwake(enabled: Boolean) {

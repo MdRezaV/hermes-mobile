@@ -233,6 +233,8 @@ internal fun SettingsChatPage(
                 onShowModelProviderChange = viewModel::onShowModelProviderChange,
                 groupConsecutiveTools = state.groupConsecutiveTools,
                 onGroupConsecutiveToolsChange = viewModel::onGroupConsecutiveToolsChange,
+                showContextUsage = state.showContextUsage,
+                onShowContextUsageChange = viewModel::onShowContextUsageChange,
             )
         }
     }
