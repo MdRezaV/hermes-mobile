@@ -322,7 +322,6 @@
     <string name="chat_pending_sends">Ожидающие сообщения</string>
     <string name="chat_pending_sheet_hint">На этом устройстве есть сообщения, требующие внимания. Отправьте сообщение сейчас или уберите его из очереди.</string>
     <string name="chat_pending_offline_hint">Переподключитесь, чтобы отправить</string>
-    <string name="chat_send_accepted">Принято сервером</string>
     <plurals name="chat_pending_count">
         <item quantity="one">%d ожидающее сообщение</item>
         <item quantity="few">%d ожидающих сообщения</item>

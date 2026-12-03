@@ -1544,7 +1544,6 @@
     <string name="chat_busy_interrupt">强制中断后发送</string>
     <string name="chat_busy_interrupt_warning">强制中断可能停止子智能体。排队和指导会让当前工作继续。</string>
     <string name="chat_pending_sends">待发送消息</string>
-    <string name="chat_send_accepted">服务器已接收</string>
     <plurals name="chat_pending_count">
         <item quantity="other">%1$d 条待发送消息</item>
     </plurals>

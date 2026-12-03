@@ -1636,7 +1636,6 @@
     <string name="chat_history_window_more_older">توجد رسائل أقدم قبل هذه النافذة.</string>
     <string name="chat_history_window_more_newer">توجد رسائل أحدث بعد هذه النافذة المحددة.</string>
     <string name="chat_history_window_more_both">توجد رسائل أخرى قبل هذه النافذة المحددة وبعدها.</string>
-    <string name="chat_send_accepted">تم الاستلام من الخادم</string>
     <string name="chat_reasoning_menu_desc">خيارات التفكير والتفكير المنطقي</string>
     <string name="chat_pending_discard">تجاهل</string>
     <string name="chat_pending_discard_warning">إزالة هذه الرسالة من قائمة انتظار الجهاز؟ لن يؤدي هذا إلى إلغاء العمل أو حذف الرسائل التي استلمها الخادم بالفعل.</string>

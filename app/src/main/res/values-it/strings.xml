@@ -204,7 +204,6 @@
     <string name="chat_busy_interrupt">Interrompi forzatamente, poi invia</string>
     <string name="chat_busy_interrupt_warning">L\'interruzione forzata può arrestare gli agenti secondari. Accoda e guida consentono invece di proseguire il lavoro in corso.</string>
     <string name="chat_pending_sends">Messaggi in attesa</string>
-    <string name="chat_send_accepted">Accettato dal server</string>
     <plurals name="chat_pending_count">
         <item quantity="one">%d messaggio in attesa</item>
         <item quantity="other">%d messaggi in attesa</item>

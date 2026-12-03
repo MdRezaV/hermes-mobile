@@ -221,7 +221,6 @@
     <string name="chat_busy_interrupt">Interrupción forzada, luego enviar</string>
     <string name="chat_busy_interrupt_warning">La interrupción forzada puede detener a los agentes secundarios. La cola y la guía permiten que el trabajo actual continúe.</string>
     <string name="chat_pending_sends">Mensajes pendientes</string>
-    <string name="chat_send_accepted">Aceptado por el servidor</string>
     <plurals name="chat_pending_count">
         <item quantity="one">%d mensaje pendiente</item>
         <item quantity="other">%d mensajes pendientes</item>
