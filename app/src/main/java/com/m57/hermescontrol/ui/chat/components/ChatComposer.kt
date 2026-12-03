@@ -354,167 +354,174 @@ fun ChatInputBar(
                         )
                     }
 
+                    // The locale direction drives the text inside the field, not the row order.
+                    val composerAmbientDirection = LocalLayoutDirection.current
+
                     // ── COMPACT SINGLE ROW: [+ attach] [input] [mic / send] ──
-                    Row(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 6.dp)
-                                .testTag("chat_composer_toolbar"),
-                        verticalAlignment = Alignment.Bottom,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        ComposerAttachButton(
-                            isConnected = isConnected,
-                            onAttachTap = { showAttachmentTray = !showAttachmentTray },
-                        )
-
-                        val placeholderText =
-                            when {
-                                !isConnected -> {
-                                    stringResource(R.string.chat_input_placeholder_not_connected)
-                                }
-
-                                ChatInputPolicy.showQueuePlaceholder(inputText, isAgentTyping) -> {
-                                    stringResource(R.string.chat_input_placeholder_queue)
-                                }
-
-                                isAgentTyping -> {
-                                    stringResource(R.string.chat_input_placeholder_waiting)
-                                }
-
-                                else -> {
-                                    stringResource(R.string.chat_input_placeholder_type_message)
-                                }
-                            }
-
-                        val ambientLayoutDirection = LocalLayoutDirection.current
-                        val inputLayoutDirection =
-                            remember(inputText, ambientLayoutDirection) {
-                                BidiUtils.resolveLayoutDirection(
-                                    inputText,
-                                    fallback = ambientLayoutDirection,
-                                )
-                            }
-                        val isInputRtl = inputLayoutDirection == LayoutDirection.Rtl
-
-                        // The field stays composed while a voice note records —
-                        // drawn transparent, with the strip overlaid on top — so
-                        // focus and the keyboard survive the hold (device
-                        // follow-up, #1247).
-                        Box(
+                    // Physical placement: the attach button stays on the left and the
+                    // voice/send action on the right in every locale. The input field keeps
+                    // the ambient direction for its own text.
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                        Row(
                             modifier =
                                 Modifier
-                                    .weight(1f)
-                                    .heightIn(min = 48.dp),
-                            contentAlignment = Alignment.Center,
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 6.dp)
+                                    .testTag("chat_composer_toolbar"),
+                            verticalAlignment = Alignment.Bottom,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            BasicTextField(
-                                state = inputState,
+                            ComposerAttachButton(
+                                isConnected = isConnected,
+                                onAttachTap = { showAttachmentTray = !showAttachmentTray },
+                            )
+
+                            val placeholderText =
+                                when {
+                                    !isConnected -> {
+                                        stringResource(R.string.chat_input_placeholder_not_connected)
+                                    }
+
+                                    ChatInputPolicy.showQueuePlaceholder(inputText, isAgentTyping) -> {
+                                        stringResource(R.string.chat_input_placeholder_queue)
+                                    }
+
+                                    isAgentTyping -> {
+                                        stringResource(R.string.chat_input_placeholder_waiting)
+                                    }
+
+                                    else -> {
+                                        stringResource(R.string.chat_input_placeholder_type_message)
+                                    }
+                                }
+
+                            val inputLayoutDirection =
+                                remember(inputText, composerAmbientDirection) {
+                                    BidiUtils.resolveLayoutDirection(
+                                        inputText,
+                                        fallback = composerAmbientDirection,
+                                    )
+                                }
+                            val isInputRtl = inputLayoutDirection == LayoutDirection.Rtl
+
+                            // The field stays composed while a voice note records —
+                            // drawn transparent, with the strip overlaid on top — so
+                            // focus and the keyboard survive the hold (device
+                            // follow-up, #1247).
+                            Box(
                                 modifier =
                                     Modifier
-                                        .fillMaxWidth()
-                                        .alpha(if (isRecordingVoice) 0f else 1f)
-                                        .heightIn(min = 40.dp, max = 180.dp)
-                                        .padding(horizontal = 6.dp, vertical = 8.dp)
-                                        .focusRequester(inputFocusRequester)
-                                        .onFocusChanged { focusState ->
-                                            inputFocused = focusState.isFocused
-                                        }.testTag("chat_input")
-                                        .then(
-                                            if (receiveContentListener != null) {
-                                                Modifier.contentReceiver(receiveContentListener)
-                                            } else {
-                                                Modifier
-                                            },
-                                        ),
-                                enabled = isConnected,
-                                inputTransformation =
-                                    InputTransformation {
-                                        if (isRecordingVoice) revertAllChanges()
-                                    },
-                                textStyle =
-                                    if (isInputRtl) {
-                                        MaterialTheme.typography.bodyLarge.copy(
-                                            color = palette.text,
-                                            fontFamily = VazirFontFamily,
-                                            letterSpacing = 0.sp,
-                                            textAlign = TextAlign.Right,
-                                            textDirection = TextDirection.Rtl,
-                                        )
-                                    } else {
-                                        MaterialTheme.typography.bodyLarge.copy(
-                                            color = palette.text,
-                                            textAlign = TextAlign.Left,
-                                            textDirection = TextDirection.Ltr,
-                                        )
-                                    },
-                                lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 8),
-                                cursorBrush = SolidColor(palette.text),
-                                decorator = { innerTextField ->
-                                    Box(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        contentAlignment =
-                                            if (isInputRtl) {
-                                                Alignment.CenterEnd
-                                            } else {
-                                                Alignment.CenterStart
-                                            },
-                                    ) {
-                                        CompositionLocalProvider(
-                                            LocalLayoutDirection provides inputLayoutDirection,
+                                        .weight(1f)
+                                        .heightIn(min = 48.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                BasicTextField(
+                                    state = inputState,
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .alpha(if (isRecordingVoice) 0f else 1f)
+                                            .heightIn(min = 40.dp, max = 180.dp)
+                                            .padding(horizontal = 6.dp, vertical = 8.dp)
+                                            .focusRequester(inputFocusRequester)
+                                            .onFocusChanged { focusState ->
+                                                inputFocused = focusState.isFocused
+                                            }.testTag("chat_input")
+                                            .then(
+                                                if (receiveContentListener != null) {
+                                                    Modifier.contentReceiver(receiveContentListener)
+                                                } else {
+                                                    Modifier
+                                                },
+                                            ),
+                                    enabled = isConnected,
+                                    inputTransformation =
+                                        InputTransformation {
+                                            if (isRecordingVoice) revertAllChanges()
+                                        },
+                                    textStyle =
+                                        if (isInputRtl) {
+                                            MaterialTheme.typography.bodyLarge.copy(
+                                                color = palette.text,
+                                                fontFamily = VazirFontFamily,
+                                                letterSpacing = 0.sp,
+                                                textAlign = TextAlign.Right,
+                                                textDirection = TextDirection.Rtl,
+                                            )
+                                        } else {
+                                            MaterialTheme.typography.bodyLarge.copy(
+                                                color = palette.text,
+                                                textAlign = TextAlign.Left,
+                                                textDirection = TextDirection.Ltr,
+                                            )
+                                        },
+                                    lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 8),
+                                    cursorBrush = SolidColor(palette.text),
+                                    decorator = { innerTextField ->
+                                        Box(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            contentAlignment =
+                                                if (isInputRtl) {
+                                                    Alignment.CenterEnd
+                                                } else {
+                                                    Alignment.CenterStart
+                                                },
                                         ) {
-                                            if (inputText.isEmpty() && !isRecordingVoice) {
-                                                Text(
-                                                    text = placeholderText,
-                                                    style = MaterialTheme.typography.bodyLarge,
-                                                    textAlign =
-                                                        if (isInputRtl) TextAlign.Right else TextAlign.Left,
-                                                    color = palette.placeholder,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                    modifier = Modifier.fillMaxWidth(),
-                                                )
-                                            }
-                                            // Full width so the caret/text anchor to the row edge
-                                            // (start in RTL), not a wrap-sized box floating mid-row.
-                                            Box(modifier = Modifier.fillMaxWidth()) {
-                                                innerTextField()
+                                            CompositionLocalProvider(
+                                                LocalLayoutDirection provides inputLayoutDirection,
+                                            ) {
+                                                if (inputText.isEmpty() && !isRecordingVoice) {
+                                                    Text(
+                                                        text = placeholderText,
+                                                        style = MaterialTheme.typography.bodyLarge,
+                                                        textAlign =
+                                                            if (isInputRtl) TextAlign.Right else TextAlign.Left,
+                                                        color = palette.placeholder,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                    )
+                                                }
+                                                // Full width so the caret/text anchor to the row edge
+                                                // (start in RTL), not a wrap-sized box floating mid-row.
+                                                Box(modifier = Modifier.fillMaxWidth()) {
+                                                    innerTextField()
+                                                }
                                             }
                                         }
-                                    }
-                                },
-                            )
-                            if (isRecordingVoice) {
-                                // On top of the transparent field: keeps the
-                                // strip's real 42 dp+ geometry instead of being
-                                // clipped to the empty field's line height.
-                                VoiceNoteRecordingPanel(
-                                    slideProgress = voiceSlideProgress,
-                                    locked = isVoiceNoteLocked,
-                                    onCancel = onMicHoldCancel,
-                                    amplitude = amplitudeProvider,
-                                    modifier = Modifier.matchParentSize(),
+                                    },
                                 )
+                                if (isRecordingVoice) {
+                                    // On top of the transparent field: keeps the
+                                    // strip's real 42 dp+ geometry instead of being
+                                    // clipped to the empty field's line height.
+                                    VoiceNoteRecordingPanel(
+                                        slideProgress = voiceSlideProgress,
+                                        locked = isVoiceNoteLocked,
+                                        onCancel = onMicHoldCancel,
+                                        amplitude = amplitudeProvider,
+                                        modifier = Modifier.matchParentSize(),
+                                    )
+                                }
                             }
-                        }
 
-                        ComposerActionSlot(
-                            isConnected = isConnected,
-                            isListening = isListening,
-                            canSend = canSend,
-                            showSend = composerShowSend,
-                            onSend = onSend,
-                            canInterrupt = composerCanInterrupt,
-                            onStopGeneration = onStopGeneration,
-                            onMicTap = onMicTap,
-                            onMicHoldStart = handleMicHoldStart,
-                            onMicHoldEnd = handleMicHoldEnd,
-                            onMicHoldCancel = handleMicHoldCancel,
-                            onMicLock = onMicLock,
-                            isVoiceNoteLocked = isVoiceNoteLocked,
-                            onSlideProgress = { voiceSlideProgress.value = it },
-                        )
+                            ComposerActionSlot(
+                                isConnected = isConnected,
+                                isListening = isListening,
+                                canSend = canSend,
+                                showSend = composerShowSend,
+                                onSend = onSend,
+                                canInterrupt = composerCanInterrupt,
+                                onStopGeneration = onStopGeneration,
+                                onMicTap = onMicTap,
+                                onMicHoldStart = handleMicHoldStart,
+                                onMicHoldEnd = handleMicHoldEnd,
+                                onMicHoldCancel = handleMicHoldCancel,
+                                onMicLock = onMicLock,
+                                isVoiceNoteLocked = isVoiceNoteLocked,
+                                onSlideProgress = { voiceSlideProgress.value = it },
+                            )
+                        }
                     }
 
                     AttachmentTray(
