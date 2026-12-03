@@ -1,13 +1,13 @@
 package com.m57.hermescontrol.ui.chat
 
 import android.content.ClipData
-import android.text.format.DateFormat
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -20,13 +20,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.AbsoluteRoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Done
 import androidx.compose.material.icons.filled.DoneAll
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -34,9 +34,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,7 +47,6 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -55,16 +56,15 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.m57.hermescontrol.R
+import com.m57.hermescontrol.applock.DropdownMenu
 import com.m57.hermescontrol.data.model.Attachment
 import com.m57.hermescontrol.theme.DarkOnSurface
 import com.m57.hermescontrol.theme.LightOnSurface
 import com.m57.hermescontrol.theme.LocalHermesStatusColors
 import com.m57.hermescontrol.theme.VazirFontFamily
-import com.m57.hermescontrol.ui.chat.components.rememberCopyFeedback
 import com.m57.hermescontrol.ui.chat.tool.ToolJson
 import com.m57.hermescontrol.util.BidiUtils
 import kotlinx.coroutines.launch
-import com.m57.hermescontrol.ui.common.ExpressiveIconButton as IconButton
 
 /**
  * The user-message bubble — the universal anchor in the full-bleed chat
@@ -101,8 +101,7 @@ fun UserBubble(
     ) {
         val clipboard = LocalClipboard.current
         val scope = rememberCoroutineScope()
-        // Copy feedback: briefly show ✓ then revert
-        var copied by rememberCopyFeedback()
+        var showContextMenu by remember { mutableStateOf(false) }
 
         val statusColors = LocalHermesStatusColors.current
         val deliveryState =
@@ -142,7 +141,7 @@ fun UserBubble(
                 modifier
                     .fillMaxWidth()
                     .padding(horizontal = 8.dp, vertical = 2.dp),
-            contentAlignment = Alignment.CenterEnd,
+            contentAlignment = AbsoluteAlignment.CenterRight,
         ) {
             val primary = MaterialTheme.colorScheme.primary
             val userBubbleTextColor =
@@ -165,13 +164,15 @@ fun UserBubble(
                         Modifier
                             .widthIn(max = maxBubbleWidth)
                             .clip(
-                                RoundedCornerShape(
-                                    topStart = 16.dp,
-                                    topEnd = 16.dp,
-                                    bottomStart = 16.dp,
-                                    bottomEnd = 4.dp,
+                                AbsoluteRoundedCornerShape(
+                                    topLeft = 16.dp,
+                                    topRight = 16.dp,
+                                    bottomLeft = 16.dp,
+                                    bottomRight = 4.dp,
                                 ),
-                            ).background(color = primary)
+                            ).clickable(enabled = !message.isStreaming && message.content.isNotBlank()) {
+                                showContextMenu = true
+                            }.background(color = primary)
                             .testTag("chat_bubble_user"),
                     color = Color.Transparent,
                     tonalElevation = 0.dp,
@@ -216,73 +217,73 @@ fun UserBubble(
                                 onImageClick = onImageClick,
                             )
                             if (!message.isStreaming) {
-                                FlowRow(
-                                    modifier =
-                                        Modifier
-                                            .align(Alignment.End)
-                                            .padding(top = 4.dp),
-                                    itemVerticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    IconButton(
-                                        onClick = {
-                                            scope.launch {
-                                                clipboard.setClipEntry(
-                                                    ClipEntry(ClipData.newPlainText(null, message.content)),
+                                val showTokenCount =
+                                    messageStatsEnabled && showUserMessageTokens &&
+                                        message.tokenCount != null && message.tokenCount > 0
+                                if (deliveryState != null || showTokenCount) {
+                                    FlowRow(
+                                        modifier =
+                                            Modifier
+                                                .align(Alignment.End)
+                                                .padding(top = 4.dp),
+                                        itemVerticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        DeliveryChecks(
+                                            state = deliveryState,
+                                            tint = userBubbleTextColor,
+                                            messageId = message.id,
+                                        )
+                                        if (showTokenCount) {
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                if (deliveryState != null) {
+                                                    Spacer(modifier = Modifier.width(4.dp))
+                                                    Text(
+                                                        text = "•",
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = userBubbleTextColor.copy(alpha = 0.4f),
+                                                    )
+                                                    Spacer(modifier = Modifier.width(4.dp))
+                                                }
+                                                Text(
+                                                    text =
+                                                        stringResource(
+                                                            R.string.chat_msg_tokens,
+                                                            TokenEstimator.formatTokenCount(message.tokenCount),
+                                                        ),
+                                                    color = userBubbleTextColor.copy(alpha = 0.7f),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    modifier = Modifier.testTag("bubble_token_count"),
                                                 )
                                             }
-                                            copied = true
-                                        },
-                                        modifier = Modifier.size(20.dp),
-                                    ) {
-                                        Icon(
-                                            imageVector = if (copied) Icons.Filled.Check else Icons.Filled.ContentCopy,
-                                            contentDescription = stringResource(R.string.content_desc_copy),
-                                            modifier = Modifier.size(12.dp),
-                                            tint = userBubbleTextColor.copy(alpha = 0.7f),
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.width(2.dp))
-                                    Text(
-                                        text =
-                                            formatTimestamp(
-                                                message.timestamp,
-                                                DateFormat.is24HourFormat(LocalContext.current),
-                                            ),
-                                        color = userBubbleTextColor.copy(alpha = 0.6f),
-                                        style = MaterialTheme.typography.labelSmall,
-                                    )
-                                    DeliveryChecks(
-                                        state = deliveryState,
-                                        tint = userBubbleTextColor,
-                                        messageId = message.id,
-                                    )
-                                    if (messageStatsEnabled && showUserMessageTokens &&
-                                        message.tokenCount != null && message.tokenCount > 0
-                                    ) {
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Spacer(modifier = Modifier.width(4.dp))
-                                            Text(
-                                                text = "•",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = userBubbleTextColor.copy(alpha = 0.4f),
-                                            )
-                                            Spacer(modifier = Modifier.width(4.dp))
-                                            Text(
-                                                text =
-                                                    stringResource(
-                                                        R.string.chat_msg_tokens,
-                                                        TokenEstimator.formatTokenCount(message.tokenCount),
-                                                    ),
-                                                color = userBubbleTextColor.copy(alpha = 0.7f),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                modifier = Modifier.testTag("bubble_token_count"),
-                                            )
                                         }
                                     }
                                 }
                             }
                         }
                     }
+                }
+                DropdownMenu(
+                    expanded = showContextMenu,
+                    onDismissRequest = { showContextMenu = false },
+                ) {
+                    DropdownMenuItem(
+                        modifier = Modifier.testTag("message_context_copy"),
+                        text = { Text(stringResource(R.string.content_desc_copy)) },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Filled.ContentCopy,
+                                contentDescription = null,
+                            )
+                        },
+                        onClick = {
+                            showContextMenu = false
+                            scope.launch {
+                                clipboard.setClipEntry(
+                                    ClipEntry(ClipData.newPlainText(null, message.content)),
+                                )
+                            }
+                        },
+                    )
                 }
             }
         }

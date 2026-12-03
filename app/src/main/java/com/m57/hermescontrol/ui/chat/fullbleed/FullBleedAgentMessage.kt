@@ -1,25 +1,26 @@
 package com.m57.hermescontrol.ui.chat.fullbleed
 
 import android.content.ClipData
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -31,6 +32,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.m57.hermescontrol.R
+import com.m57.hermescontrol.applock.DropdownMenu
 import com.m57.hermescontrol.data.model.Attachment
 import com.m57.hermescontrol.ui.chat.ChatMessage
 import com.m57.hermescontrol.ui.chat.ImageViewerModel
@@ -41,10 +43,8 @@ import com.m57.hermescontrol.ui.chat.TokenEstimator
 import com.m57.hermescontrol.ui.chat.components.MessageReactionChips
 import com.m57.hermescontrol.ui.chat.components.ReasoningCard
 import com.m57.hermescontrol.ui.chat.components.SpeechPlaybackButton
-import com.m57.hermescontrol.ui.chat.components.rememberCopyFeedback
 import com.m57.hermescontrol.ui.chat.splitByMedia
 import kotlinx.coroutines.launch
-import com.m57.hermescontrol.ui.common.ExpressiveIconButton as IconButton
 
 /**
  * Full-bleed renderer for ONE agent (assistant) message (issue #866).
@@ -81,16 +81,18 @@ internal fun FullBleedAgentMessage(
     val textColor = MaterialTheme.colorScheme.onSurface
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
-    // Copy feedback: briefly show ✓ then revert
-    var copied by rememberCopyFeedback()
+    var showContextMenu by remember { mutableStateOf(false) }
 
-    Column(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .testTag("fullbleed_agent_message"),
-    ) {
+    Box(modifier = modifier.fillMaxWidth()) {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .clickable(enabled = !message.isStreaming && message.content.isNotBlank()) {
+                        showContextMenu = true
+                    }.padding(horizontal = 16.dp)
+                    .testTag("fullbleed_agent_message"),
+        ) {
         if (showReasoning && message.reasoningText.isNotBlank()) {
             ReasoningCard(
                 reasoningText = message.reasoningText,
@@ -155,55 +157,63 @@ internal fun FullBleedAgentMessage(
             val showTpsStat =
                 messageStatsEnabled && showTokensPerSecond &&
                     TokenEstimator.isDisplayableTps(message.tps)
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-                itemVerticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconButton(
-                    onClick = {
-                        scope.launch {
-                            clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(null, message.content)))
-                        }
-                        copied = true
-                    },
-                    modifier = Modifier.size(28.dp).testTag("fullbleed_copy"),
+            if (onToggleSpeak != null || showTokenStat || showTpsStat) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(
-                        imageVector = if (copied) Icons.Filled.Check else Icons.Filled.ContentCopy,
-                        contentDescription = stringResource(R.string.content_desc_copy),
-                        modifier = Modifier.size(14.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                if (onToggleSpeak != null) {
-                    SpeechPlaybackButton(
-                        isActive = isSpeaking,
-                        isPreparing = isPreparingSpeech,
-                        onClick = onToggleSpeak,
-                    )
-                }
-                if (showTokenStat) {
-                    AssistantStatItem(
-                        value =
-                            stringResource(
-                                R.string.chat_msg_tokens,
-                                TokenEstimator.formatTokenCount(message.tokenCount),
-                            ),
-                        testTag = "fullbleed_token_count",
-                    )
-                }
-                if (showTpsStat) {
-                    AssistantStatItem(
-                        value =
-                            stringResource(
-                                R.string.chat_msg_tps,
-                                TokenEstimator.formatTps(message.tps ?: 0.0),
-                            ),
-                        testTag = "fullbleed_tps",
-                    )
+                    if (onToggleSpeak != null) {
+                        SpeechPlaybackButton(
+                            isActive = isSpeaking,
+                            isPreparing = isPreparingSpeech,
+                            onClick = onToggleSpeak,
+                        )
+                    }
+                    if (showTokenStat) {
+                        AssistantStatItem(
+                            value =
+                                stringResource(
+                                    R.string.chat_msg_tokens,
+                                    TokenEstimator.formatTokenCount(message.tokenCount),
+                                ),
+                            testTag = "fullbleed_token_count",
+                        )
+                    }
+                    if (showTpsStat) {
+                        AssistantStatItem(
+                            value =
+                                stringResource(
+                                    R.string.chat_msg_tps,
+                                    TokenEstimator.formatTps(message.tps ?: 0.0),
+                                ),
+                            testTag = "fullbleed_tps",
+                        )
+                    }
                 }
             }
+        }
+        }
+        DropdownMenu(
+            expanded = showContextMenu,
+            onDismissRequest = { showContextMenu = false },
+        ) {
+            DropdownMenuItem(
+                modifier = Modifier.testTag("message_context_copy"),
+                text = { Text(stringResource(R.string.content_desc_copy)) },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Filled.ContentCopy,
+                        contentDescription = null,
+                    )
+                },
+                onClick = {
+                    showContextMenu = false
+                    scope.launch {
+                        clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(null, message.content)))
+                    }
+                },
+            )
         }
     }
 }

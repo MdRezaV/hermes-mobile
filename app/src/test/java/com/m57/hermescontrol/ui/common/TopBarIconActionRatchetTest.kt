@@ -123,11 +123,7 @@ class TopBarIconActionRatchetTest {
                     "Native press-shape adapter; tooltip and localized label remain caller-owned",
                 "ui/chat/InlineAttachment.kt" to
                     "Chat composer, bubble, or viewer: separate card (#1651 phase 4)",
-                "ui/chat/fullbleed/FullBleedAgentMessage.kt" to
-                    "Chat composer, bubble, or viewer: separate card (#1651 phase 4)",
                 "ui/chat/ToolBubble.kt" to
-                    "Chat composer, bubble, or viewer: separate card (#1651 phase 4)",
-                "ui/chat/UserBubble.kt" to
                     "Chat composer, bubble, or viewer: separate card (#1651 phase 4)",
                 "ui/chat/components/ChatComposer.kt" to
                     "Chat composer, bubble, or viewer: separate card (#1651 phase 4)",
@@ -146,8 +142,6 @@ class TopBarIconActionRatchetTest {
                 "ui/chat/components/ReplyErrorCard.kt" to
                     "Chat composer, bubble, or viewer: separate card (#1651 phase 4)",
                 "ui/bots/group/components/GroupChatComposer.kt" to
-                    "Chat composer, bubble, or viewer: separate card (#1651 phase 4)",
-                "ui/bots/group/components/GroupMessageCard.kt" to
                     "Chat composer, bubble, or viewer: separate card (#1651 phase 4)",
                 "ui/authlogin/AuthLoginScreen.kt" to
                     "Password visibility toggle has contentDescription = null",

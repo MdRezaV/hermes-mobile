@@ -3,21 +3,26 @@ package com.m57.hermescontrol.ui.chat.fullbleed
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.MediumTest
@@ -29,6 +34,7 @@ import com.m57.hermescontrol.ui.chat.MessageRole
 import com.m57.hermescontrol.ui.chat.SearchTarget
 import com.m57.hermescontrol.ui.chat.StreamingState
 import com.m57.hermescontrol.ui.chat.ToolStatus
+import com.m57.hermescontrol.ui.chat.UserBubble
 import com.m57.hermescontrol.ui.chat.components.ChatScrollController
 import com.m57.hermescontrol.ui.chat.components.rememberChatScrollController
 import org.junit.Assert.assertFalse
@@ -407,5 +413,43 @@ class FullBleedChatListTest {
         composeTestRule.onNodeWithTag("agent_status_tool").assertIsDisplayed()
         composeTestRule.onNodeWithText("Searching…").assertIsDisplayed()
         composeTestRule.onNodeWithTag("typing_indicator").assertDoesNotExist()
+    }
+
+    @Test
+    fun userBubble_staysPhysicallyRightAligned_inRtl() {
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                Box(modifier = Modifier.width(360.dp).testTag("rtl_host")) {
+                    UserBubble(message = msg("u1", MessageRole.USER, content = "سلام"))
+                }
+            }
+        }
+        composeTestRule.waitForIdle()
+        val host = composeTestRule.onNodeWithTag("rtl_host").getUnclippedBoundsInRoot()
+        val bubble = composeTestRule.onNodeWithTag("chat_bubble_user").getUnclippedBoundsInRoot()
+        assert(bubble.left > host.left)
+        assert(bubble.right >= host.right - 16.dp)
+    }
+
+    @Test
+    fun userBubble_clickOpensContextMenu_withoutInlineCopyButton() {
+        composeTestRule.setContent {
+            UserBubble(message = msg("u1", MessageRole.USER, content = "Hello"))
+        }
+        composeTestRule.onNodeWithContentDescription("Copy").assertDoesNotExist()
+        composeTestRule.onNodeWithTag("message_context_copy").assertDoesNotExist()
+        composeTestRule.onNodeWithTag("chat_bubble_user").performClick()
+        composeTestRule.onNodeWithTag("message_context_copy").assertIsDisplayed()
+    }
+
+    @Test
+    fun agentMessage_clickOpensContextMenu_withoutInlineCopyButton() {
+        composeTestRule.setContent {
+            FullBleedAgentMessage(message = msg("a1", MessageRole.ASSISTANT, content = "World"))
+        }
+        composeTestRule.onNodeWithTag("fullbleed_copy").assertDoesNotExist()
+        composeTestRule.onNodeWithTag("message_context_copy").assertDoesNotExist()
+        composeTestRule.onNodeWithTag("fullbleed_agent_message").performClick()
+        composeTestRule.onNodeWithTag("message_context_copy").assertIsDisplayed()
     }
 }
