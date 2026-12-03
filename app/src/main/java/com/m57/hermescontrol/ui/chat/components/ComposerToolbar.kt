@@ -9,58 +9,31 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Bolt
-import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.outlined.Mic
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SwitchDefaults
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerInputScope
@@ -70,82 +43,60 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.text.BidiFormatter
 import com.m57.hermescontrol.R
-import com.m57.hermescontrol.applock.DropdownMenu
 import kotlinx.coroutines.withTimeoutOrNull
-import com.m57.hermescontrol.ui.common.ExpressiveCircularProgressIndicator as CircularProgressIndicator
-import com.m57.hermescontrol.ui.common.ExpressiveSwitch as Switch
 
 /**
- * Bottom controls row for the chat composer, rendered inside the composer card.
- *
- * Layout: [+ attach] [model · reasoning pill ──free space──] [mic] [action]
- *
- * All controls are flat and borderless; hierarchy comes from fill brightness.
- * The pill shows the model and the reasoning level side by side — tapping the
- * model half opens the model picker, tapping the level half opens the level menu.
- *
- * The trailing action button morphs: while a send is possible it sends,
- * otherwise it carries the mic action. The flat mic button only appears next
- * to it while it is in send mode, so dictation stays reachable at all times.
- *
- * The reasoning menu picks a level (instead of cycling).
- * When [canDisableReasoning] is false the "None" level is disabled with a
- * "reasoning always on" hint (issue #946). Absent key (null) means no
- * restriction is known — full scale offered.
- * When [supportsReasoning] is false the model takes no reasoning parameter
- * and the level menu is disabled.
+ * Compact `+` attach button for the start of the chat composer row.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun ComposerAttachButton(
+    isConnected: Boolean,
+    onAttachTap: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val palette = composerPalette()
+    FilledIconButton(
+        onClick = onAttachTap,
+        shapes = IconButtonDefaults.shapes(),
+        enabled = isConnected,
+        colors = flatIconButtonColors(palette),
+        modifier = modifier.size(ControlSize).testTag("attachment_button"),
+    ) {
+        Icon(
+            imageVector = Icons.Default.Add,
+            contentDescription = stringResource(R.string.chat_attach_file),
+        )
+    }
+}
+
+/**
+ * Compact trailing action slot for the chat composer: morphs between
+ * mic (idle), send (draft present), and stop (streaming without a draft),
+ * with an inline stop button next to send when interrupting mid-turn.
  */
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun ComposerToolbar(
+internal fun ComposerActionSlot(
     isConnected: Boolean,
-    currentSessionModel: String?,
-    reasoningLevel: String?,
     isListening: Boolean,
-    onAttachTap: () -> Unit,
-    onModelTap: () -> Unit,
-    onReasoningSelected: (String?) -> Unit,
+    canSend: Boolean,
+    showSend: Boolean,
+    onSend: () -> Unit,
+    canInterrupt: Boolean,
+    onStopGeneration: () -> Unit,
     onMicTap: () -> Unit,
+    onMicHoldStart: () -> Unit,
+    onMicHoldEnd: () -> Unit,
+    onMicHoldCancel: () -> Unit,
+    onMicLock: () -> Unit,
+    isVoiceNoteLocked: Boolean,
+    onSlideProgress: (Float) -> Unit,
     modifier: Modifier = Modifier,
-    canSend: Boolean = false,
-    showSend: Boolean = canSend,
-    onSend: () -> Unit = {},
-    canDisableReasoning: Boolean? = null,
-    supportsReasoning: Boolean? = null,
-    fastMode: Boolean = false,
-    fastSupported: Boolean = false,
-    isFastModeChanging: Boolean = false,
-    onToggleFastMode: () -> Unit = {},
-    showModelProvider: Boolean = false,
-    reasoningWireLevel: String? = null,
-    pendingReasoningLevel: String? = null,
-    isSessionReady: Boolean = true,
-    canInterrupt: Boolean = false,
-    onMicHoldStart: () -> Unit = {},
-    onMicHoldEnd: () -> Unit = {},
-    onMicHoldCancel: () -> Unit = {},
-    onMicLock: () -> Unit = {},
-    isVoiceNoteLocked: Boolean = false,
-    onSlideProgress: (Float) -> Unit = {},
-    onStopGeneration: () -> Unit = {},
 ) {
-    var showReasoningMenu by remember { mutableStateOf(false) }
     val palette = composerPalette()
-    val reasoningDisabledForModel = supportsReasoning == false
-    val canDisable = canDisableReasoning
-
-    // Telegram-style voice notes: hold to record, release to send, slide left
-    // to cancel, slide up to lock hands-free. Both mic controls run the same
-    // single pointer loop (micHoldHandler), which owns the whole press until
-    // finger-up — so the release that submits the note can never be lost
-    // between recompositions.
     val currentIsConnected = rememberUpdatedState(isConnected)
     val currentShowSend = rememberUpdatedState(showSend)
     val currentCanInterrupt = rememberUpdatedState(canInterrupt)
@@ -155,39 +106,13 @@ fun ComposerToolbar(
     val currentOnMicHoldCancel = rememberUpdatedState(onMicHoldCancel)
     val currentOnMicLock = rememberUpdatedState(onMicLock)
     val currentOnSlideProgress = rememberUpdatedState(onSlideProgress)
-    // The mic button is under the thumb during the gesture, so the outcome —
-    // lock or cancel — must be felt as well as seen.
     val haptic = LocalHapticFeedback.current
-    // Telegram's slide-to-cancel span: a third of the composer width, capped
-    // at [MAX_CANCEL_DISTANCE_DP]. The gesture modifier sits on the mic button
-    // itself (only ~40 dp wide), so the span derives from the screen width.
     val cancelDistancePx =
         with(LocalDensity.current) {
             minOf(
                 LocalConfiguration.current.screenWidthDp.dp
                     .toPx() * 0.35f,
                 MAX_CANCEL_DISTANCE_DP.dp.toPx(),
-            )
-        }
-    val flatMicGesture =
-        Modifier.pointerInput(Unit) {
-            micHoldHandler(
-                isEnabled = {
-                    currentIsConnected.value && currentShowSend.value && !currentCanInterrupt.value &&
-                        !currentIsVoiceNoteLocked.value
-                },
-                onHoldStart = { currentOnMicHoldStart.value() },
-                onHoldEnd = { currentOnMicHoldEnd.value() },
-                onHoldCancel = {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    currentOnMicHoldCancel.value()
-                },
-                onHoldLock = {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    currentOnMicLock.value()
-                },
-                onSlideProgress = { currentOnSlideProgress.value(it) },
-                cancelDistance = cancelDistancePx,
             )
         }
     val actionMicGesture =
@@ -212,503 +137,131 @@ fun ComposerToolbar(
             )
         }
 
-    val modelControl: @Composable () -> Unit = {
-        // Model + reasoning pill — wraps its content inside the free space,
-        // pushing the mic/action buttons to the far end
-        val modelScrollState = rememberScrollState()
-        val modelPlaceholder = stringResource(R.string.chat_model_label)
-        val modelLabel =
-            currentSessionModel?.let { model ->
-                // Model ids are Latin: isolate them so an RTL locale keeps them intact.
-                BidiFormatter.getInstance().unicodeWrap(composerModelLabel(model, showProvider = showModelProvider))
-            } ?: modelPlaceholder
-        LaunchedEffect(modelLabel) {
-            modelScrollState.scrollTo(0)
-        }
-        Box(contentAlignment = Alignment.CenterStart) {
-            Row(
-                modifier =
-                    Modifier
-                        .width(IntrinsicSize.Max)
-                        .height(ControlSize)
-                        .clip(CircleShape)
-                        .background(palette.control),
-                verticalAlignment = Alignment.CenterVertically,
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        AnimatedVisibility(
+            visible = showSend && canInterrupt,
+            enter = fadeIn() + scaleIn(initialScale = 0.8f),
+            exit = fadeOut() + scaleOut(targetScale = 0.8f),
+        ) {
+            FilledIconButton(
+                onClick = onStopGeneration,
+                shapes = IconButtonDefaults.shapes(),
+                colors = flatIconButtonColors(palette),
+                modifier = Modifier.size(ControlSize).testTag("stop_button"),
             ) {
-                Box(
-                    modifier =
-                        Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .clipToBounds()
-                            .horizontalScroll(modelScrollState)
-                            .clickable(onClick = onModelTap)
-                            .testTag("model_chip"),
-                ) {
-                    Text(
-                        text = modelLabel,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = palette.onControl,
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Clip,
-                        modifier =
-                            Modifier
-                                .fillMaxHeight()
-                                .wrapContentHeight()
-                                .padding(start = 16.dp, end = 6.dp),
-                    )
-                }
-
-                Box {
-                    val reasoningInteractive = isConnected && isSessionReady && pendingReasoningLevel == null
-                    Row(
-                        modifier =
-                            Modifier
-                                .fillMaxHeight()
-                                .clickable(enabled = reasoningInteractive) { showReasoningMenu = true }
-                                .padding(start = 6.dp, end = 12.dp)
-                                .testTag("reasoning_chip"),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        val levelColor =
-                            palette.onControlVariant.copy(
-                                alpha = if (reasoningInteractive) 1f else 0.38f,
-                            )
-                        if (fastMode) {
-                            Icon(
-                                imageVector = Icons.Filled.Bolt,
-                                contentDescription = stringResource(R.string.chat_fast_mode_label),
-                                tint = levelColor,
-                                modifier = Modifier.size(14.dp),
-                            )
-                        }
-                        if (pendingReasoningLevel != null) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(12.dp),
-                                strokeWidth = 1.5.dp,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                        }
-                        Text(
-                            text =
-                                if (reasoningDisabledForModel) {
-                                    if (fastMode) {
-                                        stringResource(
-                                            R.string.chat_fast_mode_label,
-                                        )
-                                    } else {
-                                        stringResource(R.string.chat_reasoning_none_label)
-                                    }
-                                } else {
-                                    val targetEffort = pendingReasoningLevel ?: reasoningLevel
-                                    val wire = if (pendingReasoningLevel != null) null else reasoningWireLevel
-                                    val rLabel =
-                                        buildReasoningLabel(
-                                            level = targetEffort,
-                                            wireLevel = wire,
-                                            defaultLabel = stringResource(R.string.chat_reasoning_default),
-                                        )
-                                    if (fastMode) {
-                                        "${stringResource(
-                                            R.string.chat_fast_mode_label,
-                                        )} · $rLabel"
-                                    } else {
-                                        rLabel
-                                    }
-                                },
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = levelColor,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        // Chevron marks the level half of the pill as a menu trigger
-                        Icon(
-                            imageVector = Icons.Filled.ExpandMore,
-                            contentDescription = stringResource(R.string.chat_reasoning_menu_desc),
-                            tint = levelColor,
-                            modifier = Modifier.size(16.dp),
-                        )
-                    }
-
-                    DropdownMenu(
-                        expanded = showReasoningMenu,
-                        onDismissRequest = { showReasoningMenu = false },
-                        modifier = Modifier.widthIn(min = 220.dp),
-                    ) {
-                        // ── Fast Mode Toggle Item ──
-                        val fastAvailable = isConnected && fastSupported
-                        DropdownMenuItem(
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Filled.Bolt,
-                                    contentDescription = null,
-                                    tint =
-                                        if (fastMode) {
-                                            MaterialTheme.colorScheme.primary
-                                        } else {
-                                            MaterialTheme.colorScheme.onSurfaceVariant
-                                        },
-                                    modifier = Modifier.size(20.dp),
-                                )
-                            },
-                            text = {
-                                Column {
-                                    Text(
-                                        text = stringResource(R.string.chat_fast_mode_label),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = if (fastMode) FontWeight.SemiBold else FontWeight.Normal,
-                                    )
-                                    if (!fastSupported) {
-                                        Text(
-                                            text = stringResource(R.string.chat_fast_mode_unavailable),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                                        )
-                                    }
-                                }
-                            },
-                            trailingIcon = {
-                                if (isFastModeChanging) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(16.dp),
-                                        strokeWidth = 2.dp,
-                                        color = MaterialTheme.colorScheme.primary,
-                                    )
-                                } else {
-                                    Switch(
-                                        checked = fastMode,
-                                        onCheckedChange = null, // MenuItem click owns the trigger
-                                        enabled = fastAvailable && !isFastModeChanging,
-                                        modifier =
-                                            Modifier
-                                                .scale(0.85f)
-                                                .testTag("fast_mode_switch"),
-                                    )
-                                }
-                            },
-                            onClick = {
-                                if (fastAvailable && !isFastModeChanging) {
-                                    onToggleFastMode()
-                                }
-                            },
-                            enabled = fastAvailable && !isFastModeChanging,
-                        )
-
-                        HorizontalDivider()
-
-                        Text(
-                            text = stringResource(R.string.chat_reasoning_section),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                        )
-                        if (canDisable == false) {
-                            Text(
-                                text = stringResource(R.string.chat_reasoning_always_on),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp),
-                            )
-                        }
-                        if (reasoningDisabledForModel) {
-                            Text(
-                                text = stringResource(R.string.chat_reasoning_unsupported),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp),
-                            )
-                        }
-                        val allLevels =
-                            listOf(
-                                "none" to "None",
-                                "minimal" to "Minimal",
-                                "low" to "Low",
-                                "medium" to "Med",
-                                "high" to "High",
-                                "xhigh" to "XHigh",
-                                "max" to "Max",
-                                "ultra" to "Ultra",
-                            )
-                        allLevels.forEach { (level, label) ->
-                            val isNone = level == "none"
-                            val noneDisabled = isNone && (canDisable == false || reasoningDisabledForModel)
-                            val isSelected = (pendingReasoningLevel ?: reasoningLevel) == level
-                            val isClampedTarget =
-                                isSelected && reasoningWireLevel != null &&
-                                    !reasoningWireLevel.equals(level, ignoreCase = true)
-                            DropdownMenuItem(
-                                text = {
-                                    Column {
-                                        Text(
-                                            text = label,
-                                            fontWeight =
-                                                if (isSelected) {
-                                                    MaterialTheme.typography.bodyMedium.fontWeight
-                                                } else {
-                                                    null
-                                                },
-                                            color =
-                                                when {
-                                                    noneDisabled -> {
-                                                        MaterialTheme.colorScheme.onSurface.copy(
-                                                            alpha = 0.38f,
-                                                        )
-                                                    }
-
-                                                    isSelected -> {
-                                                        MaterialTheme.colorScheme.primary
-                                                    }
-
-                                                    else -> {
-                                                        MaterialTheme.colorScheme.onSurface
-                                                    }
-                                                },
-                                        )
-                                        if (isClampedTarget) {
-                                            Text(
-                                                text =
-                                                    stringResource(
-                                                        R.string.chat_reasoning_clamped_desc,
-                                                        label,
-                                                        buildReasoningLabel(reasoningWireLevel, defaultLabel = ""),
-                                                    ),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
-                                            )
-                                        }
-                                    }
-                                },
-                                onClick = {
-                                    showReasoningMenu = false
-                                    onReasoningSelected(level)
-                                },
-                                enabled = !noneDisabled && !reasoningDisabledForModel && pendingReasoningLevel == null,
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    BoxWithConstraints(modifier = modifier.fillMaxWidth().testTag("composer_toolbar")) {
-        // Use the worst-case action count so starting a draft/recording never
-        // moves the gesture owner between rows. Only width/font changes adapt.
-        val separateModelRow = maxWidth < 192.dp + 136.dp * LocalDensity.current.fontScale
-        Column {
-            if (separateModelRow) {
-                Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(top = 6.dp)) {
-                    modelControl()
-                }
-            }
-            Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp)
-                        .padding(top = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                FilledIconButton(
-                    onClick = onAttachTap,
-                    shapes = IconButtonDefaults.shapes(),
-                    enabled = isConnected,
-                    colors = flatIconButtonColors(palette),
-                    modifier = Modifier.size(ControlSize).testTag("attachment_button"),
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = stringResource(R.string.chat_attach_file),
-                    )
-                }
-
-                if (!separateModelRow) {
-                    Box(Modifier.weight(1f)) { modelControl() }
-                } else {
-                    Spacer(Modifier.weight(1f))
-                }
-
-                // Flat slot — mic while idle. While a generation can be interrupted and a
-                // draft exists, Stop moves here so the rightmost action button stays
-                // Send (desktop parity: a payload keeps Send primary mid-turn; an empty
-                // draft makes Stop primary). During session preparation the mic stays
-                // here and the action button is a disabled send: Stop must not appear
-                // when there is nothing to interrupt (review, PR #1250).
-                AnimatedVisibility(
-                    visible = showSend,
-                    enter = fadeIn() + scaleIn(initialScale = 0.8f),
-                    exit = fadeOut() + scaleOut(targetScale = 0.8f),
-                ) {
-                    if (canInterrupt) {
-                        FilledIconButton(
-                            onClick = onStopGeneration,
-                            shapes = IconButtonDefaults.shapes(),
-                            colors = flatIconButtonColors(palette),
-                            modifier =
-                                Modifier
-                                    .size(ControlSize)
-                                    .testTag("stop_button"),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Stop,
-                                contentDescription = stringResource(R.string.chat_voice_stop_generating),
-                            )
-                        }
-                    } else {
-                        // Plain Box, not FilledIconButton: the hold gesture must sit
-                        // innermost in the pointer-modifier chain so it consumes the
-                        // release before the tap handler — impossible while the button
-                        // supplies its own clickable (review, PR #1280). Same
-                        // arrangement as the action button below.
-                        val micColors = if (isListening) listeningIconButtonColors() else flatIconButtonColors(palette)
-                        Box(
-                            modifier =
-                                Modifier
-                                    .size(ControlSize)
-                                    .clip(CircleShape)
-                                    .background(
-                                        if (isConnected) micColors.containerColor else micColors.disabledContainerColor,
-                                    ).combinedClickable(
-                                        enabled = isConnected,
-                                        onClick = onMicTap,
-                                    ).testTag(if (isListening) "mic_stop_button" else "mic_button")
-                                    .then(flatMicGesture),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                imageVector = if (isListening) Icons.Default.Stop else Icons.Outlined.Mic,
-                                contentDescription =
-                                    stringResource(
-                                        if (isListening) R.string.chat_stop_listening else R.string.chat_mic,
-                                    ),
-                                tint = if (isConnected) micColors.contentColor else micColors.disabledContentColor,
-                            )
-                        }
-                    }
-                }
-
-                // Action button — send when a send is possible, mic / stop otherwise
-                // While a recording is locked this button finishes the voice note, so
-                // it must stay enabled even when the draft alone would not send
-                // (review, PR #1280).
-                // Stop owns the action button only when there is no draft to send;
-                // with a draft it lives in the flat slot above.
-                val actionStops = canInterrupt && !showSend
-                val actionEnabled =
-                    if (isVoiceNoteLocked) {
-                        true
-                    } else if (showSend) {
-                        canSend
-                    } else {
-                        isConnected
-                    }
-                // Keep the gesture-owning Box composed as the action changes. Only its
-                // outline animates; replacing it with an IconButton would steal mic releases.
-                val actionCorner by animateDpAsState(
-                    targetValue =
-                        when {
-                            actionStops || isListening -> 12.dp
-                            showSend || isVoiceNoteLocked -> 16.dp
-                            else -> 24.dp
-                        },
-                    animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
-                    label = "composer_action_corner",
+                Icon(
+                    imageVector = Icons.Default.Stop,
+                    contentDescription = stringResource(R.string.chat_voice_stop_generating),
                 )
-                val actionContainer =
-                    if (!showSend && isListening) MaterialTheme.colorScheme.errorContainer else palette.action
-                val actionContent =
-                    if (!showSend && isListening) MaterialTheme.colorScheme.onErrorContainer else palette.onAction
-                val actionColors =
-                    IconButtonDefaults.filledIconButtonColors(
-                        containerColor = actionContainer,
-                        contentColor = actionContent,
-                    )
-                val actionTint = if (actionEnabled) actionColors.contentColor else actionColors.disabledContentColor
-                Box(
-                    modifier =
-                        Modifier
-                            .size(ControlSize)
-                            .clip(RoundedCornerShape(actionCorner))
-                            .background(
-                                if (actionEnabled) actionColors.containerColor else actionColors.disabledContainerColor,
-                            ).combinedClickable(
-                                enabled = actionEnabled,
-                                onClick = {
-                                    when {
-                                        // A locked recording always finishes with this
-                                        // button, draft or agent state regardless
-                                        // (review, PR #1280).
-                                        isVoiceNoteLocked -> onMicTap()
+            }
+        }
 
-                                        actionStops -> onStopGeneration()
-
-                                        showSend -> onSend()
-
-                                        else -> onMicTap()
-                                    }
-                                },
-                            ).testTag(
-                                when {
-                                    isVoiceNoteLocked -> "voice_note_send_button"
-                                    actionStops -> "stop_button"
-                                    showSend -> "send_button"
-                                    isListening -> "mic_stop_button"
-                                    else -> "mic_button"
-                                },
-                            ).then(if (showSend || canInterrupt) Modifier else actionMicGesture),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Crossfade(
-                        targetState =
+        val actionStops = canInterrupt && !showSend
+        val actionEnabled =
+            if (isVoiceNoteLocked) {
+                true
+            } else if (showSend) {
+                canSend
+            } else {
+                isConnected
+            }
+        val actionCorner by animateDpAsState(
+            targetValue =
+                when {
+                    actionStops || isListening -> 12.dp
+                    showSend || isVoiceNoteLocked -> 16.dp
+                    else -> 24.dp
+                },
+            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+            label = "composer_action_corner",
+        )
+        val actionContainer =
+            if (!showSend && isListening) MaterialTheme.colorScheme.errorContainer else palette.action
+        val actionContent =
+            if (!showSend && isListening) MaterialTheme.colorScheme.onErrorContainer else palette.onAction
+        val actionColors =
+            IconButtonDefaults.filledIconButtonColors(
+                containerColor = actionContainer,
+                contentColor = actionContent,
+            )
+        val actionTint = if (actionEnabled) actionColors.contentColor else actionColors.disabledContentColor
+        Box(
+            modifier =
+                Modifier
+                    .size(ControlSize)
+                    .clip(RoundedCornerShape(actionCorner))
+                    .background(
+                        if (actionEnabled) actionColors.containerColor else actionColors.disabledContainerColor,
+                    ).combinedClickable(
+                        enabled = actionEnabled,
+                        onClick = {
                             when {
-                                isVoiceNoteLocked -> ActionGlyph.SEND
-                                actionStops -> ActionGlyph.STOP
-                                showSend -> ActionGlyph.SEND
-                                isListening -> ActionGlyph.STOP
-                                else -> ActionGlyph.VOICE
-                            },
-                        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-                        label = "composer_action_glyph",
-                    ) { glyph ->
-                        when (glyph) {
-                            ActionGlyph.SEND -> {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.Send,
-                                    contentDescription =
-                                        if (isVoiceNoteLocked) {
-                                            stringResource(R.string.chat_voice_send_desc)
-                                        } else {
-                                            stringResource(R.string.chat_send_desc)
-                                        },
-                                    tint = actionTint,
-                                )
+                                isVoiceNoteLocked -> onMicTap()
+                                actionStops -> onStopGeneration()
+                                showSend -> onSend()
+                                else -> onMicTap()
                             }
+                        },
+                    ).testTag(
+                        when {
+                            isVoiceNoteLocked -> "voice_note_send_button"
+                            actionStops -> "stop_button"
+                            showSend -> "send_button"
+                            isListening -> "mic_stop_button"
+                            else -> "mic_button"
+                        },
+                    ).then(if (showSend || canInterrupt) Modifier else actionMicGesture),
+            contentAlignment = Alignment.Center,
+        ) {
+            Crossfade(
+                targetState =
+                    when {
+                        isVoiceNoteLocked -> ActionGlyph.SEND
+                        actionStops -> ActionGlyph.STOP
+                        showSend -> ActionGlyph.SEND
+                        isListening -> ActionGlyph.STOP
+                        else -> ActionGlyph.VOICE
+                    },
+                animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+                label = "composer_action_glyph",
+            ) { glyph ->
+                when (glyph) {
+                    ActionGlyph.SEND -> {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.Send,
+                            contentDescription =
+                                if (isVoiceNoteLocked) {
+                                    stringResource(R.string.chat_voice_send_desc)
+                                } else {
+                                    stringResource(R.string.chat_send_desc)
+                                },
+                            tint = actionTint,
+                        )
+                    }
 
-                            ActionGlyph.STOP -> {
-                                Icon(
-                                    imageVector = Icons.Default.Stop,
-                                    contentDescription =
-                                        if (canInterrupt) {
-                                            stringResource(R.string.chat_voice_stop_generating)
-                                        } else {
-                                            stringResource(R.string.chat_stop_listening)
-                                        },
-                                    tint = actionTint,
-                                )
-                            }
+                    ActionGlyph.STOP -> {
+                        Icon(
+                            imageVector = Icons.Default.Stop,
+                            contentDescription =
+                                if (canInterrupt) {
+                                    stringResource(R.string.chat_voice_stop_generating)
+                                } else {
+                                    stringResource(R.string.chat_stop_listening)
+                                },
+                            tint = actionTint,
+                        )
+                    }
 
-                            ActionGlyph.VOICE -> {
-                                Icon(
-                                    imageVector = Icons.Outlined.Mic,
-                                    contentDescription = stringResource(R.string.chat_mic),
-                                    tint = actionTint,
-                                )
-                            }
-                        }
+                    ActionGlyph.VOICE -> {
+                        Icon(
+                            imageVector = Icons.Outlined.Mic,
+                            contentDescription = stringResource(R.string.chat_mic),
+                            tint = actionTint,
+                        )
                     }
                 }
             }
@@ -725,13 +278,6 @@ private fun flatIconButtonColors(palette: ComposerPalette): IconButtonColors =
     IconButtonDefaults.filledIconButtonColors(
         containerColor = palette.control,
         contentColor = palette.onControl,
-    )
-
-@Composable
-private fun listeningIconButtonColors(): IconButtonColors =
-    IconButtonDefaults.filledIconButtonColors(
-        containerColor = MaterialTheme.colorScheme.error,
-        contentColor = MaterialTheme.colorScheme.onError,
     )
 
 /**
