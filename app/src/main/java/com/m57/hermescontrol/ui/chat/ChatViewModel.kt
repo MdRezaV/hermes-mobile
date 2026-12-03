@@ -3974,7 +3974,7 @@ class ChatViewModel(
                 attachments = if (attachments.isNotEmpty()) attachments else null,
                 tokenCount = TokenEstimator.estimate(text).takeIf { it > 0 },
                 messageProvenance = MessageProvenance.LOCAL_PENDING,
-            )
+            ).withSentPosition(_uiState.value.messages, wasStreaming, mode, attachments.isNotEmpty())
 
         val storageSessionId = _uiState.value.currentSessionId
         val agentSessionId = runtimeSessionId
@@ -4130,6 +4130,25 @@ class ChatViewModel(
                 ),
         )
         return true
+    }
+
+    /**
+     * A mid-turn correction (steer/redirect) is delivered into the running turn, so it belongs
+     * above the reply that follows it. Capture the position it was sent at, otherwise the next
+     * transcript re-sort drops it to the tail, below that reply.
+     */
+    private fun ChatMessage.withSentPosition(
+        previous: List<ChatMessage>,
+        wasStreaming: Boolean,
+        mode: BusySendMode,
+        hasAttachments: Boolean,
+    ): ChatMessage {
+        val isCorrection =
+            wasStreaming &&
+                !hasAttachments &&
+                mode != BusySendMode.QUEUE &&
+                mode != BusySendMode.INTERRUPT
+        return if (isCorrection) withCorrectionAnchor(previous) else this
     }
 
     /** True while a voice-note transcription owns the mic-to-send pipeline. */
