@@ -451,6 +451,8 @@
     <string name="settings_about_update_allow_sources">Allow installs from this source</string>
     <string name="settings_about_update_open_settings">Open settings</string>
     <string name="settings_about_update_retry">Retry</string>
+    <string name="settings_about_check_updates_title">Check for updates</string>
+    <string name="settings_about_check_updates_desc">Automatically check for new Hermes Mobile releases.</string>
     <string name="settings_about_rc_updates_title">Check release candidate updates</string>
     <string name="settings_about_rc_updates_desc">Install pre-release RC builds. They may be less stable.</string>
     <string name="settings_support_title">Support Hermes Mobile</string>

@@ -65,6 +65,8 @@ class UpdateNoticeManagerTest {
         every { AuthManager.setDismissedUpdateTag(any()) } returns Unit
         every { AuthManager.isCheckingReleaseCandidateUpdates() } returns false
         every { AuthManager.setCheckReleaseCandidateUpdates(any()) } returns Unit
+        every { AuthManager.isAppUpdateCheckEnabled() } returns true
+        every { AuthManager.setAppUpdateCheckEnabled(any()) } returns Unit
     }
 
     @After
@@ -434,4 +436,23 @@ class UpdateNoticeManagerTest {
         )
         assertEquals("v1.23.0", UpdateNoticeManager.noticeTag(currentVersion))
     }
+
+    @Test
+    fun checkOnLaunch_andNoticeTag_skipWhenAppUpdateChecksDisabled() =
+        runTest {
+            every { AuthManager.isAppUpdateCheckEnabled() } returns false
+            val checker = mockk<AppUpdateChecker>()
+            coEvery { checker.fetchLatestRelease(any()) } returns updateInfo()
+
+            UpdateNoticeManager.checkOnLaunch(checker, currentVersion, testDispatcher)
+            advanceUntilIdle()
+
+            coVerify(exactly = 0) { checker.fetchLatestRelease(any()) }
+            assertEquals(AppUpdateState.Idle, AppUpdateCache.state.value)
+
+            AppUpdateCache.update(
+                AppUpdateState.UpdateAvailable("v1.23.0", "https://example.com/2.apk", 1L),
+            )
+            assertNull(UpdateNoticeManager.noticeTag(currentVersion))
+        }
 }

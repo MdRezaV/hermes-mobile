@@ -237,17 +237,17 @@ fun ChatInputBar(
             exit = slideOutVertically(targetOffsetY = { it }),
         ) {
             // One floating card holds the whole composer: suggestions, attachments,
-            // the input and the controls row. Flat fill, hairline edge, no shadow.
+            // and a compact single-row bar [+ | input | mic/send].
             Surface(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                shape = MaterialTheme.shapes.large,
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                shape = MaterialTheme.shapes.extraLarge,
                 color = palette.card,
                 border = BorderStroke(width = 1.dp, color = palette.cardBorder),
             ) {
-                Column(modifier = Modifier.padding(top = 8.dp, bottom = 10.dp)) {
+                Column(modifier = Modifier.padding(vertical = 4.dp)) {
                     if (isReceivingContent) {
                         val loadingLabel = stringResource(R.string.chat_image_paste_loading)
                         LinearProgressIndicator(
@@ -354,14 +354,21 @@ fun ChatInputBar(
                         )
                     }
 
-                    // ── TOP ROW: Borderless input field ──
+                    // ── COMPACT SINGLE ROW: [+ attach] [input] [mic / send] ──
                     Row(
                         modifier =
                             Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 20.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                                .padding(horizontal = 6.dp)
+                                .testTag("chat_composer_toolbar"),
+                        verticalAlignment = Alignment.Bottom,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
+                        ComposerAttachButton(
+                            isConnected = isConnected,
+                            onAttachTap = { showAttachmentTray = !showAttachmentTray },
+                        )
+
                         val placeholderText =
                             when {
                                 !isConnected -> {
@@ -394,18 +401,13 @@ fun ChatInputBar(
                         // The field stays composed while a voice note records —
                         // drawn transparent, with the strip overlaid on top — so
                         // focus and the keyboard survive the hold (device
-                        // follow-up, #1247). The overlay is a sibling, not the
-                        // field's decoration content: decorationBox content does
-                        // not size the field, so the strip would be clipped to
-                        // the empty field's line height and vanish (CI, PR
-                        // #1351). Keystrokes mid-hold are swallowed, and the
-                        // composer's send/stop slots stay frozen — flipping them
-                        // under the finger would drop the hold.
+                        // follow-up, #1247).
                         Box(
                             modifier =
                                 Modifier
                                     .weight(1f)
-                                    .heightIn(min = 42.dp),
+                                    .heightIn(min = 48.dp),
+                            contentAlignment = Alignment.Center,
                         ) {
                             BasicTextField(
                                 state = inputState,
@@ -413,8 +415,8 @@ fun ChatInputBar(
                                     Modifier
                                         .fillMaxWidth()
                                         .alpha(if (isRecordingVoice) 0f else 1f)
-                                        .heightIn(min = 42.dp, max = 200.dp)
-                                        .padding(vertical = 4.dp)
+                                        .heightIn(min = 40.dp, max = 180.dp)
+                                        .padding(horizontal = 6.dp, vertical = 8.dp)
                                         .focusRequester(inputFocusRequester)
                                         .onFocusChanged { focusState ->
                                             inputFocused = focusState.isFocused
@@ -496,41 +498,24 @@ fun ChatInputBar(
                                 )
                             }
                         }
-                    }
 
-                    // ── BOTTOM ROW: Toolbar ──
-                    ComposerToolbar(
-                        isConnected = isConnected,
-                        currentSessionModel = currentSessionModel,
-                        reasoningLevel = reasoningLevel,
-                        isListening = isListening,
-                        canSend = canSend,
-                        showSend = composerShowSend,
-                        onSend = onSend,
-                        canInterrupt = composerCanInterrupt,
-                        onStopGeneration = onStopGeneration,
-                        onAttachTap = { showAttachmentTray = !showAttachmentTray },
-                        onModelTap = onModelTap,
-                        onReasoningSelected = onReasoningTap,
-                        onMicTap = onMicTap,
-                        onMicHoldStart = handleMicHoldStart,
-                        onMicHoldEnd = handleMicHoldEnd,
-                        onMicHoldCancel = handleMicHoldCancel,
-                        onMicLock = onMicLock,
-                        isVoiceNoteLocked = isVoiceNoteLocked,
-                        onSlideProgress = { voiceSlideProgress.value = it },
-                        modifier = Modifier.testTag("chat_composer_toolbar"),
-                        canDisableReasoning = canDisableReasoning,
-                        supportsReasoning = supportsReasoning,
-                        fastMode = fastMode,
-                        fastSupported = fastSupported,
-                        isFastModeChanging = isFastModeChanging,
-                        onToggleFastMode = onToggleFastMode,
-                        showModelProvider = showModelProvider,
-                        reasoningWireLevel = reasoningWireLevel,
-                        pendingReasoningLevel = pendingReasoningLevel,
-                        isSessionReady = isSessionReady,
-                    )
+                        ComposerActionSlot(
+                            isConnected = isConnected,
+                            isListening = isListening,
+                            canSend = canSend,
+                            showSend = composerShowSend,
+                            onSend = onSend,
+                            canInterrupt = composerCanInterrupt,
+                            onStopGeneration = onStopGeneration,
+                            onMicTap = onMicTap,
+                            onMicHoldStart = handleMicHoldStart,
+                            onMicHoldEnd = handleMicHoldEnd,
+                            onMicHoldCancel = handleMicHoldCancel,
+                            onMicLock = onMicLock,
+                            isVoiceNoteLocked = isVoiceNoteLocked,
+                            onSlideProgress = { voiceSlideProgress.value = it },
+                        )
+                    }
 
                     AttachmentTray(
                         visible = showAttachmentTray,

@@ -975,6 +975,13 @@ object AuthManager {
         serverStore.update { it.copy(checkReleaseCandidateUpdates = enabled) }
     }
 
+    /** Whether automatic and manual Hermes Mobile update checks are enabled. */
+    fun isAppUpdateCheckEnabled(): Boolean = serverStore.getLatestState().checkAppUpdates
+
+    fun setAppUpdateCheckEnabled(enabled: Boolean) {
+        serverStore.update { it.copy(checkAppUpdates = enabled) }
+    }
+
     /** App version the silent update check last completed for (null = never). */
     fun getUpdateCheckDoneForVersion(): String? = serverStore.getLatestState().updateCheckDoneForVersion
 

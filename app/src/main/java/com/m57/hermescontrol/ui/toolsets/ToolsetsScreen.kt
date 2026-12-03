@@ -28,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -36,6 +37,7 @@ import com.m57.hermescontrol.NavigationController
 import com.m57.hermescontrol.R
 import com.m57.hermescontrol.ToolsetDetailKey
 import com.m57.hermescontrol.data.local.AuthManager
+import com.m57.hermescontrol.ui.chat.tool.ToolNameLocalizer
 import com.m57.hermescontrol.ui.common.EmptyState
 import com.m57.hermescontrol.ui.common.ErrorState
 import com.m57.hermescontrol.ui.common.HermesScaffold
@@ -182,12 +184,21 @@ fun ToolsetsScreen(
                                                             .horizontalScroll(rememberScrollState()),
                                                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                                                 ) {
+                                                    val activeLanguage =
+                                                        LocalConfiguration.current.locales
+                                                            .get(0)
+                                                            ?.language
+                                                            .orEmpty()
                                                     tools.forEach { tool ->
                                                         SuggestionChip(
                                                             onClick = {},
                                                             label = {
                                                                 Text(
-                                                                    text = tool,
+                                                                    text =
+                                                                        ToolNameLocalizer.displayName(
+                                                                            tool,
+                                                                            activeLanguage,
+                                                                        ),
                                                                     style = MaterialTheme.typography.labelSmall,
                                                                     maxLines = 1,
                                                                 )

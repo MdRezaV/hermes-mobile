@@ -3,6 +3,7 @@ package com.m57.hermescontrol.data.update
 import android.content.Context
 import com.m57.hermescontrol.data.local.AuthManager
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
@@ -25,6 +26,7 @@ class WhatsNewNoticeTest {
         mockkObject(AuthManager)
         every { AuthManager.getLastSeenVersion() } returns "3.3.0"
         every { AuthManager.setLastSeenVersion(any()) } returns Unit
+        every { AuthManager.isAppUpdateCheckEnabled() } returns true
     }
 
     @After
@@ -60,5 +62,16 @@ class WhatsNewNoticeTest {
 
             assertEquals(info, WhatsNewNotice.release)
             verify(exactly = 0) { AuthManager.setLastSeenVersion(any()) }
+        }
+
+    @Test
+    fun checkOnLaunch_skipsFetchWhenAppUpdateChecksDisabled() =
+        runTest {
+            every { AuthManager.isAppUpdateCheckEnabled() } returns false
+
+            WhatsNewNotice.checkOnLaunch(context, checker, currentVersion = "3.4.0")
+
+            assertNull(WhatsNewNotice.release)
+            coVerify(exactly = 0) { checker.fetchReleaseByTag(any()) }
         }
 }

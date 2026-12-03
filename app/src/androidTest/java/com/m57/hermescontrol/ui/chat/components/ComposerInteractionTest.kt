@@ -18,8 +18,6 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -27,8 +25,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -79,18 +75,25 @@ class ComposerInteractionTest {
             .onNodeWithTag("send_button")
             .assertWidthIsAtLeast(48.dp)
             .assertHeightIsAtLeast(48.dp)
-        composeTestRule
-            .onNodeWithTag("mic_button")
-            .assertWidthIsAtLeast(48.dp)
-            .assertHeightIsAtLeast(48.dp)
     }
 
     @Test
-    fun narrowLargeTextKeepsModelReadableAndActionsReachableInRtl() {
+    fun compactComposer_hidesModelPill_andPlacesAttachRightMicLeftInRtl() {
         setComposer(composerWidth = 320.dp, fontScale = 1.5f, layoutDirection = LayoutDirection.Rtl)
+        composeTestRule.onNodeWithTag("model_chip").assertDoesNotExist()
+        composeTestRule.onNodeWithTag("reasoning_chip").assertDoesNotExist()
+
+        val attachBounds = composeTestRule.onNodeWithTag("attachment_button").getUnclippedBoundsInRoot()
+        val inputBounds = composeTestRule.onNodeWithTag("chat_input").getUnclippedBoundsInRoot()
+        val micBounds = composeTestRule.onNodeWithTag("mic_button").getUnclippedBoundsInRoot()
+        check(attachBounds.left >= inputBounds.right - 1.dp) {
+            "attach button should be on the physical right in RTL: attach=$attachBounds input=$inputBounds"
+        }
+        check(micBounds.right <= inputBounds.left + 1.dp) {
+            "mic button should be on the physical left in RTL: mic=$micBounds input=$inputBounds"
+        }
+
         composeTestRule.onNodeWithTag("chat_input").performTextInput("next")
-        composeTestRule.onNodeWithTag("model_chip").assertWidthIsAtLeast(72.dp).assertHeightIsAtLeast(48.dp)
-        composeTestRule.onNodeWithTag("reasoning_chip").assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
         composeTestRule.onNodeWithTag("send_button").assertWidthIsAtLeast(48.dp).performClick()
         assertEquals(1, sends)
     }
@@ -180,22 +183,17 @@ class ComposerInteractionTest {
     }
 
     @Test
-    fun typedInput_actionButtonSends_andMicStillDictates() {
+    fun typedInput_actionButtonSends_andHidesMic() {
         setComposer()
 
         composeTestRule.onNodeWithTag("chat_input").performTextInput("Hello Hermes")
+        composeTestRule.onNodeWithTag("mic_button").assertDoesNotExist()
         composeTestRule.onNodeWithTag("send_button").performClick()
         composeTestRule.runOnIdle {
             assertEquals("send button must send", 1, sends)
             assertEquals("send must not trigger dictation", 0, micTaps)
         }
-
-        composeTestRule.onNodeWithTag("chat_input").performTextInput("Again")
-        composeTestRule.onNodeWithTag("mic_button").performClick()
-        composeTestRule.runOnIdle {
-            assertEquals("mic next to send must start dictation", 1, micTaps)
-            assertEquals("mic must not send", 1, sends)
-        }
+        composeTestRule.onNodeWithTag("mic_button").assertIsDisplayed()
     }
 
     @Test
@@ -209,121 +207,6 @@ class ComposerInteractionTest {
         composeTestRule.onNodeWithTag("mic_stop_button").assertDoesNotExist()
         composeTestRule.onNodeWithTag("mic_button").assertIsDisplayed()
         composeTestRule.runOnIdle { assertEquals("start + stop must both reach onMicTap", 2, micTaps) }
-    }
-
-    @Test
-    fun typedInput_stopButtonStopsDictation_withoutSending() {
-        setComposer()
-
-        composeTestRule.onNodeWithTag("chat_input").performTextInput("Hello Hermes")
-        composeTestRule.onNodeWithTag("mic_button").performClick()
-        composeTestRule.onNodeWithTag("send_button").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("mic_stop_button").performClick()
-
-        composeTestRule.onNodeWithTag("mic_button").assertIsDisplayed()
-        composeTestRule.runOnIdle {
-            assertEquals("start + stop must both reach onMicTap", 2, micTaps)
-            assertEquals("stopping dictation must not send", 0, sends)
-        }
-    }
-
-    @Test
-    fun modelSideOfPill_opensModelPicker_only() {
-        setComposer()
-
-        composeTestRule.onNodeWithTag("model_chip").performClick()
-
-        composeTestRule.onNodeWithText("REASONING").assertDoesNotExist()
-        composeTestRule.runOnIdle {
-            assertEquals("model side must open the picker", 1, modelTaps)
-            assertEquals("model side must not change reasoning", null, selectedLevel)
-        }
-    }
-
-    @Test
-    fun reasoningSideOfPill_opensMenu_andSelectsLevel() {
-        setComposer(reasoningLevel = "medium")
-
-        composeTestRule.onNodeWithTag("reasoning_chip").performClick()
-        composeTestRule.onNodeWithText("REASONING").assertIsDisplayed()
-        composeTestRule.onNodeWithText("High").performClick()
-
-        composeTestRule.onNodeWithText("REASONING").assertDoesNotExist()
-        composeTestRule.runOnIdle {
-            assertEquals("reasoning menu must report the picked level", "high", selectedLevel)
-            assertEquals("reasoning side must not open the model picker", 0, modelTaps)
-        }
-    }
-
-    @Test
-    fun longModelName_remainsScrollableAndDoesNotTriggerPicker() {
-        val longModel = "openrouter/some-extremely-long-model-name-preview-2026-with-extra-characters"
-        setComposer(model = longModel, composerWidth = 280.dp, showModelProvider = true)
-
-        composeTestRule.onNodeWithTag("reasoning_chip").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("mic_button").assertIsDisplayed()
-        val modelText = composeTestRule.onNodeWithText(longModel)
-        val leftBefore = modelText.getUnclippedBoundsInRoot().left
-
-        composeTestRule.onNodeWithTag("model_chip").performTouchInput { swipeLeft() }
-        val leftAfter = modelText.getUnclippedBoundsInRoot().left
-
-        composeTestRule.runOnIdle {
-            assertEquals("swiping the model must not open the picker", 0, modelTaps)
-        }
-        check(leftAfter < leftBefore) { "model text did not move after horizontal swipe" }
-        composeTestRule.onNodeWithTag("reasoning_chip").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("mic_button").assertIsDisplayed()
-    }
-
-    @Test
-    fun shortModelName_wideComposerKeepsPillCompact() {
-        setComposer(composerWidth = 420.dp)
-
-        val toolbarBounds =
-            composeTestRule
-                .onNodeWithTag("composer_toolbar", useUnmergedTree = true)
-                .getUnclippedBoundsInRoot()
-        val toolbarWidth = toolbarBounds.right - toolbarBounds.left
-        val modelChip = composeTestRule.onNodeWithTag("model_chip").getUnclippedBoundsInRoot()
-        val reasoningChip = composeTestRule.onNodeWithTag("reasoning_chip").getUnclippedBoundsInRoot()
-        val actionButton = composeTestRule.onNodeWithTag("mic_button").getUnclippedBoundsInRoot()
-        val pillWidth = maxOf(modelChip.right, reasoningChip.right) - minOf(modelChip.left, reasoningChip.left)
-
-        check(pillWidth < toolbarWidth * 0.8f) {
-            "short model pill should remain content-sized, width=$pillWidth toolbar=$toolbarWidth"
-        }
-        check(actionButton.right > toolbarBounds.right - 32.dp) {
-            "trailing action should stay near the toolbar edge, " +
-                "right=${actionButton.right} toolbarRight=${toolbarBounds.right}"
-        }
-    }
-
-    @Test
-    fun changingModel_resetsScrolledLabelToTheStart() {
-        val firstModel = "openrouter/some-extremely-long-model-name-preview-2026-with-extra-characters"
-        val secondModel = "anthropic/another-extremely-long-model-name-preview-2026-with-extra-characters"
-        setComposer(model = firstModel, modelAfterTap = secondModel, composerWidth = 280.dp, showModelProvider = true)
-
-        val firstText = composeTestRule.onNodeWithText(firstModel)
-        val leftBefore = firstText.getUnclippedBoundsInRoot().left
-        composeTestRule.onNodeWithTag("model_chip").performTouchInput { swipeLeft() }
-        check(firstText.getUnclippedBoundsInRoot().left < leftBefore) {
-            "first model text did not move after horizontal swipe"
-        }
-
-        composeTestRule.onNodeWithTag("model_chip").performClick()
-        val secondText = composeTestRule.onNodeWithText(secondModel)
-        val leftAfterModelChange = secondText.getUnclippedBoundsInRoot().left
-
-        check(leftAfterModelChange >= leftBefore - 1.dp) {
-            "new model label should reset to its initial left position"
-        }
-        composeTestRule.onNodeWithTag("reasoning_chip").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("mic_button").assertIsDisplayed()
-        composeTestRule.runOnIdle {
-            assertEquals("model selection should still invoke the picker", 1, modelTaps)
-        }
     }
 
     @Test
@@ -394,30 +277,5 @@ class ComposerInteractionTest {
         composeTestRule.mainClock.advanceTimeBy(300)
 
         composeTestRule.onNodeWithTag("attachment_tray").assertDoesNotExist()
-    }
-
-    @Test
-    fun defaultComposer_showsOnlyModelNameWithoutProvider() {
-        setComposer(model = "openai/gpt-5.5", showModelProvider = false)
-
-        composeTestRule.onNodeWithText("gpt-5.5").assertIsDisplayed()
-        composeTestRule.onNodeWithText("openai/gpt-5.5").assertDoesNotExist()
-    }
-
-    @Test
-    fun enabledComposer_showsProviderAndModelName() {
-        setComposer(model = "openai/gpt-5.5", showModelProvider = true)
-
-        composeTestRule.onNodeWithText("openai/gpt-5.5").assertIsDisplayed()
-        composeTestRule.onNodeWithText("gpt-5.5").assertDoesNotExist()
-    }
-
-    @Test
-    fun defaultComposer_showsOnlyFinalModelSegmentForNestedProvider() {
-        setComposer(model = "openrouter/openai/gpt-5", showModelProvider = false)
-
-        composeTestRule.onNodeWithText("gpt-5").assertIsDisplayed()
-        composeTestRule.onNodeWithText("openai/gpt-5").assertDoesNotExist()
-        composeTestRule.onNodeWithText("openrouter/openai/gpt-5").assertDoesNotExist()
     }
 }

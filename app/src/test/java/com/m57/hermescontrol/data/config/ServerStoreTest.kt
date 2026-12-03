@@ -116,4 +116,14 @@ class ServerStoreTest {
         val decoded = json.decodeFromString<ServerStoreState>("{}")
         assertFalse(decoded.checkReleaseCandidateUpdates)
     }
+
+    @Test
+    fun testCheckAppUpdatesDefaultsToEnabled() {
+        val state = ServerStoreState()
+        assertTrue(state.checkAppUpdates)
+        assertFalse(state.copy(checkAppUpdates = false).checkAppUpdates)
+        val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+        val decoded = json.decodeFromString<ServerStoreState>("{}")
+        assertTrue(decoded.checkAppUpdates)
+    }
 }
